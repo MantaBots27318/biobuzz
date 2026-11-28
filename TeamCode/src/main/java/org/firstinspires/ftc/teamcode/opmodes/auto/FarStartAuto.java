@@ -59,8 +59,12 @@ public class FarStartAuto extends CommandOpMode {
      */
     public static double PARK_START_BY_S = 26;
     public static double AUTO_END_S = 29.5;
-    /** How far the robot leaves the wall before it waits and shoots (from the start). Tags must stay in view. */
-    public static double SHOOT_DISTANCE_IN = 8;
+    /**
+     * How far the robot leaves the wall before it waits and shoots (from the start). Tags must stay in view. The back
+     * edge ends 12 in. off the wall (the start is the back edge on the wall, plus this): the catapult swings 6 in.
+     * behind the robot, and 12 in. keeps 2 in. over the TeleOp safety limit (10 in.).
+     */
+    public static double SHOOT_DISTANCE_IN = 12;
     public static boolean USE_TAG_POSITION_FIX = false;
     // Both true in a match. For tests only: USE_CAMERA false = no Limelight and no aim, a plain wait; USE_AIM false =
     // the Limelight runs (HIVE watching, log) but the aim step is a plain wait

@@ -99,14 +99,16 @@ teamcode/
 │   ├── teleop/MainTeleOp.java   "A. TeleOp": the match TeleOp
 │   ├── auto/FarStartAuto.java   "A. Auto: far start": the match Auto, one for both alliances
 │   ├── auto/MainAuto.java       "Old Auto (placeholder)", group Test: the first template, placeholder poses
-│   └── test/                    SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest
+│   └── test/                    SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors)
 ├── subsystems/                  1 class = 1 mechanism
 │   ├── Drivetrain.java          drivetrain (holds the Pedro Follower)
 │   ├── Intake.java              example mechanism, the template to copy
 │   ├── Vision.java              the Limelight: AprilTags in view
 │   ├── Hives.java               which CELL of each HIVE is up (from the tags)
 │   ├── HiveAim.java             how much to turn to face the up CELL (Limelight only)
-│   └── TagLocalizer.java        nudges the Pinpoint x and y toward what the tags say
+│   ├── TagLocalizer.java        nudges the Pinpoint x and y toward what the tags say
+│   ├── ShotSafety.java          is a shot safe? both back corners at least 10 in. from the four walls, now and 0.3 s ahead; asks the sensors
+│   └── BackDistance.java        one back distance sensor (two on the robot; read on demand by ShotSafety, optional in Robot)
 ├── robot/
 │   ├── Robot.java               creates and registers every subsystem, enables bulk reads
 │   ├── HardwareNames.java       ALL hardware configuration names
@@ -115,6 +117,8 @@ teamcode/
 │   ├── TagMap.java              where each AprilTag is on the field + camera position from a tag
 │   ├── HiveLogic.java           the maths behind "is this CELL up?" (no hardware)
 │   ├── AimLogic.java            the maths behind aiming at tags (no hardware)
+│   ├── WallSafetyLogic.java     the maths behind the back-wall shot safety and the sensor beams (no hardware)
+│   ├── SensorTrack.java         median, frozen and lost checks for one distance sensor (no hardware)
 │   └── LocalizerLogic.java      the maths behind the position correction (no hardware)
 ├── pedro/
 │   ├── Constants.java           Pedro settings (TODO values to fill in after AutoTune)
@@ -371,7 +375,8 @@ lists what exists, what is verified, what is still a placeholder, and the traps.
 
 - Pedro is tuned (AutoTune, PR #6, 2026-10-24): `pedro/Constants.java` has no `TODO` left. A. TeleOp and the Old Auto
   start as long as every device `Robot` needs is in the active configuration (`frontLeft`, `frontRight`,
-  `backLeft`, `backRight`, `pinpoint`, `intake`, `limelight`). To test one mechanism without the others, make
+  `backLeft`, `backRight`, `pinpoint`, `intake`, `limelight`). The two back distance sensors (`distanceLeft`,
+  `distanceRight`) are optional: without them A. TeleOp starts and the shot safety uses the position alone. To test one mechanism without the others, make
   a test OpMode that builds only the subsystems it needs (see `opmodes/test/`).
 - A `@Tuner` method in `Tuning.java` must be `static`, take no arguments and return exactly
   `Procedure`, otherwise the app crashes at startup.

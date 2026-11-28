@@ -65,9 +65,12 @@ We drive with PlayStation controllers, so buttons go by their PlayStation names:
 | 1 (driver) | Right stick (X axis) | Rotation |
 | 1 (driver) | BACK | Reset the heading (robot facing away from the driver) |
 | 1 (driver) | Hold RIGHT_BUMPER | Turn by itself to face the up CELL of our HIVE (needs a tag in view; the right stick turns again on release) |
+| 1 (driver) | Hold LEFT_BUMPER (L1) | Go shoot: drives to the shoot spot of the half of the field the robot is in (back edge 12 in. off the wall, in line with our HIVE, facing it), then turns to aim if a tag is in view; one short rumble when aimed. Letting go stops it and the sticks drive again |
 | 1 (driver) | Square / Circle during init | Choose the blue / red alliance |
 | 2 (operator) | Hold Cross | Intake: collect |
 | 2 (operator) | Hold Circle | Intake: eject |
+| 2 (operator) | RIGHT_BUMPER (R1), placeholder | Shoot (only a "SHOT (placeholder)" line for 1 s for now). Refused with a short rumble on both gamepads if a back corner is or will be less than 10 in. from a wall; long rumble on both if the position is unknown |
+| 2 (operator) | Hold LEFT_BUMPER (L1), placeholder | Bypass: the wall safety is off while held (when the position is wrong) |
 
 ## Rules
 
@@ -97,6 +100,8 @@ Keep this up to date with every configuration change on the Driver Hub.
 | `pinpoint`    | goBILDA Pinpoint  | Control Hub I2C  | ?    |
 | `intake`      | Motor             | Expansion Hub    | ?    |
 | `limelight`   | Limelight 3A      | Control Hub USB  | ?    |
+| `distanceLeft` | REV 2M Distance Sensor, left plate, facing back (optional: the TeleOp starts without it) | Control Hub I2C | ? (own bus: not the Pinpoint's, not the other sensor's) |
+| `distanceRight`| REV 2M Distance Sensor, right plate, facing back (optional: the TeleOp starts without it) | Control Hub I2C | ? (own bus: not the Pinpoint's, not the other sensor's) |
 | `shooterLeft` | Motor             | ?                | ?    |
 | `shooterRight`| Motor             | ?                | ?    |
 

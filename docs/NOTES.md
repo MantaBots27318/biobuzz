@@ -147,3 +147,16 @@
   no longer crashes. Removing Sloth's code and reinstalling did not help, and nothing on the hub was out of date
   (Control Hub OS 1.1.6, firmware 1.8.2).
 - If the error comes back, look in `/sdcard/FIRST/ExternalLibraries/` first: it should stay empty.
+
+- 2026-11-28: the REV 2m Distance Sensor (laser time-of-flight) reads the clear field wall fine (user, "Distance
+  Sensor Test" at HQ). The worry that clear walls or changing light would fool it did not show up. The team plans
+  one on each side of the robot, not used in the code for now.
+- 2026-11-28: one REV 2m read took about 30 ms when asked on every loop ("Distance Sensor Test", HQ): too slow for
+  an 8 to 14 ms loop. Likely cause: the read waits for a fresh measurement (one every about 33 ms). Being tested with
+  the test's "read every" switch (Triangle).
+- 2026-11-28, the two back sensors (`distanceLeft`, `distanceRight`), logs in the pulled `biobuzz/distance-*.csv`:
+  asked every loop, the first read waits for a fresh measurement (22 ms) and the second takes 6.6 ms, loop about
+  32 ms. Asked every 40, 50, 70 or 100 ms: 5.7 ms per read whatever the setting, loop about 6.7 ms in the test.
+  So the wait is gone when asked less often, but one read always costs about 5.7 ms. "Nothing within 2 m" is
+  reported as exactly 322.4 in. (8190 mm); the long blind runs were the sensors pointing at open space (user).
+  Both sensors sometimes read 0.0 in.: treat as a bad value (too close or touching), never as "safe".

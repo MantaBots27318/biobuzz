@@ -95,6 +95,9 @@ only the subsystems it needs, so it runs with a partial configuration (the full 
 
 - A `Robot` needs every device in the active configuration (drive motors, `pinpoint`, `intake`, `limelight`); a missing
   one crashes at INIT. The test OpModes avoid this.
+- **Every Auto shoot spot keeps the robot's back edge at least 12 in. off any wall** (the catapult swings 6 in. behind
+  the robot; the TeleOp refuses to shoot closer than 10 in., and the Autos have no safety check of their own).
+  "A. Auto: far start" uses `SHOOT_DISTANCE_IN` = 12 for this.
 - Single tags give a wrong angle now and then (tags at the edge of the picture, glare): never trust one tag alone.
 - The practice rig once had the blue stickers on the wrong cells; the real layout is manual Figure 9-17
   (blue audience 38-41, blue far 42-45, red far 30-33, red audience 34-37).

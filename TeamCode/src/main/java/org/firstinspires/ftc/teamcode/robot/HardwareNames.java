@@ -19,6 +19,9 @@ public final class HardwareNames {
 
     // Vision
     public static final String LIMELIGHT = "limelight";
+    // REV 2m Distance Sensors, one on each side plate, facing back (left/right seen from behind the robot)
+    public static final String DISTANCE_LEFT = "distanceLeft";
+    public static final String DISTANCE_RIGHT = "distanceRight";
 
     // Mechanisms
     public static final String INTAKE = "intake";

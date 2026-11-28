@@ -11,6 +11,9 @@
   offsets changed (2026-11-15 and 11-21; the tracked point is now 12 in. behind the front edge, middle sideways), so
   they are out of date even on the test robot and may explain part of the tag position error (phase 1 review); tune the aim in `HiveAim` (turn strength,
   maximum and minimum power, tolerance, launcher offset). Added 2026-11-08.
+  2026-11-28 (user): the tilt was measured **from the horizontal**, as the code wants (0 = camera looking level,
+  positive = looking up), so 35 stays. When measuring on the final robot, measure from the horizontal again (from a
+  vertical line, the code value would be 90 minus the angle).
 - **Fill in the Limelight's USB port** in the "Wiring" table of TeamCode/README.md (still `?`). Added 2026-11-01.
 - **On the final robot: retune the far-start Auto** (start pose, tracked point, pod offsets, speed limits, park
   spot, aim gains) and decide whether the tag position fix can be switched back on. Added 2026-11-22.
@@ -34,6 +37,31 @@
 - `ShootingTest` (co-coder): POWER 1.5 is above 1, and it uses `hardwareMap` in the OpMode; the real shooter should be a subsystem.
 
 ## Later
+
+- **Back-wall shooting safety (user, 2026-11-28), being planned:** do not shoot when the robot's BACK EDGE (not
+  its centre) is within 10 in. of any wall, also when the robot is at a slant. Why: the catapult swings out behind
+  the robot and would shatter on the wall. When shoot is pressed too close, make the PS controller(s) rumble. A
+  toggle button during the match turns the safety off, for when the Pinpoint and the camera are wrong (or the
+  camera is down and the Pinpoint is off). A camera that unplugs mid-match must not break or slow anything.
+  Check the Autos against the rule too. Found while planning it: in "A. Auto: far start" the robot starts with its
+  back on the wall and shoots after `SHOOT_DISTANCE_IN` = 8 in., so its back is 8 in. from the wall when it
+  shoots: it breaks the rule (the second shot is at the same spot). There is no shooter subsystem yet (the Auto's
+  shoot is a placeholder wait; `ShootingTest` spins two flywheel motors, not a catapult).
+- **Back distance sensor for the shooting safety (user's idea from the start, 2026-11-28), not decided.** Why: it
+  would see walls AND other robots, even with the camera down and the Pinpoint off. Worry: the field walls are clear
+  plastic, and the light changes between HQ, competitions and the time of day. Notes: REV's 2m Distance Sensor is a
+  laser time-of-flight sensor (not colour), but lasers can see through clear walls or read them badly; an
+  ultrasonic sensor (sound) bounces off clear plastic and does not care about light, but it is wide and slower.
+  To do: test the REV 2m sensor against a real field wall at HQ, and check in the manual's robot rules which
+  sensors are allowed. Would be an extra check on top of the position-based one.
+  2026-11-28: "Distance Sensor Test" (group Test, `subsystems/BackDistance`, config names `distanceLeft` and `distanceRight` since 2026-11-28) built on
+  `feat/shot-safety` for the user's HQ tests. **Tested 2026-11-28 (user): it reads the clear wall fine.** Plan: one
+  sensor on each side of the robot, not used for now (piece 11 stays position-based), maybe useful later.
+  **2026-11-28, later the same day (user): use them after all, combined with the position.** The sensor reads the
+  wall fine only within about 20 deg of square to it; the Pinpoint heading says that angle well, and the tags are
+  in view when shooting. So a sensor reading counts only when the robot is in that angle range. Think through every
+  way the robot can be placed and every case where a value is very bad or missing, and combine the sources. Being
+  planned (likely a piece after 11; piece 11 stays position-only).
 
 - **Ask whether `master` should be merged into `feat/outtake-test`, `movement-testing` or `shooting-test`** (old,
   October, maybe teammates'). Why: they still use A/B/X/Y and would fail the new Build check in a PR. Added 2026-11-22.

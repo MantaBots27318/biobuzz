@@ -4,6 +4,7 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
+import com.pedropathing.math.Velocity;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 
@@ -62,6 +63,11 @@ public class Drivetrain extends SubsystemBase {
 
     public Pose pose() {
         return follower.pose();
+    }
+
+    /** Field-frame speed: vx, vy in in/s and omega in rad/s (the Pinpoint's, so the camera does not matter). */
+    public Velocity velocity() {
+        return follower.velocity();
     }
 
     /**

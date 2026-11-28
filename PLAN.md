@@ -355,12 +355,60 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
    - Shoot again or park: a **fixed cut-off time** (one setting), not computed from step times.
    - FLOWER stop: a **placeholder** (the co-coder's red (47, 129), front toward the far wall); fixed on the final robot.
 
+11. **Back-wall shooting safety, and a "go shoot" button (being planned 2026-11-28).** Decisions 2026-11-28 (user):
+   - **The catapult reaches 6 in. behind the back edge, plus 4 in. of safety gap = 10 in.** (the gap covers being
+     pushed while shooting, and small position errors). Measured from the robot's BACK EDGE, not its centre; both back
+     corners are checked against all four walls, so a slanted robot or a corner is covered.
+   - **Too close: rumble and no shot.** The operator has to move away and press again (no "fire when safe", no robot
+     backing off by itself).
+   - **Gamepads:** gamepad 1 (driver) = chassis, aim, and the new "go shoot" button; gamepad 2 (operator) = intake,
+     outtake, FLOWER intake, transfer, shoot and the rest.
+   - **New: a "go shoot" button for the driver**, besides the aim button: the robot drives by itself to a spot in
+     front of the HIVE with its back edge 10 in. from the wall (then 12 in., see below), and aims.
+   - **The "go shoot" spot and the Auto's shoot spot put the back edge 12 in. from the wall** (2 in. beyond the
+     limit, so normal position wobble never makes the safety refuse a shot there). One setting.
+   - **"Go shoot" goes to one fixed spot per half of the field** ("depending on which hemisphere the robot is on"):
+     audience half or far half (split at the field's middle). The robot backs up to that half's wall, back edge
+     12 in. off it, lined up with the centre of our HIVE along the wall, facing it ("the y is constant, it's the one
+     of the centre of the HIVE": the coordinate along the wall is the HIVE centre's, confirmed by the user 2026-11-28).
+   - **"Go shoot" = hold L1 on gamepad 1.** It drives there and aims while held; letting go stops it and gives the
+     sticks back.
+   - **Shoot and bypass buttons on gamepad 2: not decided yet** (settings until the co-coder's mechanism list is final).
+   - **No safety check in the Autos** (user: Pedro holds the position and every shoot spot is safe). So every Auto
+     shoot spot must keep the back edge at least 12 in. from the wall: the far-start spot (8 in. today) has to move.
+   - **Bypass: hold a bumper on gamepad 2**; the safety is off only while it is held (not a toggle).
+   - **Look ahead:** the check uses where the robot will be about 0.3 s later (from its speed), so a shot is refused
+     while backing fast toward a wall.
+   - **Distance sensors added to piece 11 (user, 2026-11-28, later the same day; folded into 11, not a new piece).**
+     Two REV 2m sensors, one on each side plate, both facing back. A reading counts only when the robot is within
+     about 20 deg of square to the wall the beam hits (from the Pinpoint heading; the tags are in view when
+     shooting). **Most careful wins:** if the position or any trusted sensor says too close, no shot. **When the
+     position is unknown, a trusted sensor may decide** (the heading is still known). Every bad or missing value
+     must be handled (no reading, unplugged, frozen, a ball passing, beam hitting a robot), and the loop must stay
+     fast. HQ test 2026-11-28: the sensor reads the clear wall fine within about 20 deg.
+     Defaults, all settings (user OK 2026-11-28): trust within 20 deg of square; sensor and position "agree" within
+     3 in.; the middle of the last 5 readings; "frozen" = same value for 1 s while moving; a "lost" sensor (unplugged,
+     or nothing seen while the position says the wall is close) is dropped for the rest of the match and shown on
+     the Driver Hub. Mount offsets: placeholders (about 7 in. sideways each, at the back edge), to measure.
+     **Blocker found 2026-11-28: one read takes about 30 ms** (asked every loop at HQ), against an 8 to 14 ms loop.
+     Tested the same day (logs `distance-1795906102481.csv`): asked every 40 to 100 ms, a read takes 5.7 ms (the
+     waiting is gone, but each read still costs 5.7 ms); asked every loop, 22 ms. **Decided (user, 2026-11-28): read
+     the sensors only when the back faces a wall (within 20 deg and about 40 in., from the position), one sensor per
+     loop in turn**; no cost elsewhere. Fallback if the loop is still too slow: a background thread.
+   - Still open: see "Open questions".
+
 ## Open questions
 
+- Shooting safety, TeleOp with no Auto before it (position unknown until a tag is seen): block shooting, or allow
+  it with a warning? The user decides by 2026-11-29.
+- Shooting safety: which gamepad 2 buttons shoot and hold the bypass (a bumper).
 - Confirm the "telling when a HIVE has finished tipping" idea above once we see real readings.
 - Where to mount the Limelight (it must look up at the tags). Angle: start at 45º (see Decisions).
 
 ## Set aside
+
+- **Wall angle from the two back sensors, checked against the Pinpoint heading (Driver Hub warning only), set aside
+  2026-11-28.** Why: the user said "not now", to keep piece 11 smaller. It could spot a bad heading later.
 
 - **Position correction from tags (piece 4), postponed 2026-11-01, REINSTATED 2026-11-08 (see Decisions).** Why: it needs the full tag map and a
   lot of tuning, and the user is away from the robot for a week. The tag map (piece 2) is built and kept
