@@ -46,6 +46,7 @@ public class AimAndWaitForCell extends CommandBase {
     private final double hiveX;
     private final double hiveY;
     private final long timeoutMs;
+    private final boolean waitForCell;
 
     private final ElapsedTime total = new ElapsedTime();
     private final ElapsedTime ready = new ElapsedTime();
@@ -54,6 +55,16 @@ public class AimAndWaitForCell extends CommandBase {
 
     public AimAndWaitForCell(Drivetrain drivetrain, Hives hives, HiveAim aim, Hives.Cluster target,
                              double hiveX, double hiveY, long timeoutMs) {
+        this(drivetrain, hives, aim, target, hiveX, hiveY, timeoutMs, true);
+    }
+
+    /**
+     * waitForCell false: aim only, as if the cell were up. For the second load (2026-11-22, user): it takes 8 POLLEN
+     * to tip the HIVE, so the cell our first 4 went into is still up.
+     */
+    public AimAndWaitForCell(Drivetrain drivetrain, Hives hives, HiveAim aim, Hives.Cluster target,
+                             double hiveX, double hiveY, long timeoutMs, boolean waitForCell) {
+        this.waitForCell = waitForCell;
         this.drivetrain = drivetrain;
         this.hives = hives;
         this.aim = aim;
@@ -75,7 +86,7 @@ public class AimAndWaitForCell extends CommandBase {
     @Override
     public void execute() {
         // The camera only steers once the target cell is up: before that it would chase tags that flicker in view
-        boolean cellUp = hives.isCellUp(target);
+        boolean cellUp = !waitForCell || hives.isCellUp(target);
         double turn = cellUp && aim.hasTarget()
                 ? AimLogic.turnPower(aim.getErrorDeg(), AIM_KP, AIM_MAX_POWER, AIM_MIN_POWER, AIM_STOP_DEG)
                 : turnFromPinpoint();
@@ -104,7 +115,7 @@ public class AimAndWaitForCell extends CommandBase {
 
     @Override
     public void end(boolean interrupted) {
-        succeeded = !interrupted && (wasReady || hives.isCellUp(target));
+        succeeded = !interrupted && (wasReady || !waitForCell || hives.isCellUp(target));
         // Hold this pose (as after a path) instead of leaving the motors at zero: the robot must not drift while it shoots
         drivetrain.follower.hold(drivetrain.pose());
     }

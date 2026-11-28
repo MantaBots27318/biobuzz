@@ -37,9 +37,10 @@ import org.firstinspires.ftc.teamcode.util.MatchState;
 import org.firstinspires.ftc.teamcode.util.TelemetryUtil;
 
 /**
- * "Far start": the partner shoots first and tips our HIVE; we wait for the Limelight to see our cell up, shoot, and
- * park. (The FLOWER pickup and a second shot were taken out on 2026-11-14 to test the first part; the routes are
- * in docs/AUTO-PLANNING-NOTES.md.) Shooting is a placeholder (just a wait) until the mechanism exists.
+ * "Far start": the partner shoots first and tips our HIVE; we wait for the Limelight to see our cell up and shoot.
+ * If that was early enough we get more balls at the FLOWER, then shoot them too if there is still time (it takes 8
+ * POLLEN to tip the HIVE, so the cell is still up and we only aim), else park with them loaded for TELEOP.
+ * Shooting and the intake are placeholders (just waits) until the mechanisms exist.
  *
  * The poses are written for the blue side (the same Auto serves both alliances). The blue start is on the
  * audience side, which is the red "far" start rotated by 180 degrees: red (60, 133, 270) = blue (84, 11, 90).
@@ -103,6 +104,17 @@ public class FarStartAuto extends CommandOpMode {
     public static double ROBOT_HALF_LENGTH_IN = 12;
     /** Placeholder for the real shooter. */
     public static long SHOOT_TIME_MS = 1500;
+    /**
+     * After the first shot (decided 2026-11-22, user: fixed cut-offs on the match clock, all rough until timed):
+     * go to the FLOWER only if the first shot ended before FLOWER_CUTOFF_S; after the pickup, drive back and shoot
+     * again only before SECOND_SHOT_CUTOFF_S, else park with the balls. The park-by time above still applies.
+     */
+    public static double FLOWER_CUTOFF_S = 18;
+    public static double SECOND_SHOT_CUTOFF_S = 19;
+    /** Placeholder for the real intake. */
+    public static long INTAKE_TIME_MS = 2000;
+    /** The second aim does not wait for the cell (it is already up): it turns until aimed or this limit. */
+    public static long AIM_TIMEOUT_MS = 1000;
     /** Rows written to the log per second at most (0.04 s apart = 25 per second). */
     public static long LOG_PERIOD_MS = 40;
 
@@ -113,6 +125,9 @@ public class FarStartAuto extends CommandOpMode {
     private static final double[] START = {82.25, 5.1, 90};
     // Park spot: blue x is 144 minus the centre distance from the wall, computed in preRun()
     private static final double[] PARK = {0, 0, 0};
+    // FLOWER stop, PLACEHOLDER: the co-coder's red (47, 129), front toward the far wall (90), rotated to blue.
+    // The front faces the wall behind the start. To measure on the real field
+    private static final double[] FLOWER = {97, 15, 270};
 
     // Only what this Auto needs (shoot and intake are placeholders), so the configuration needs no intake
     private Drivetrain drivetrain;
@@ -128,6 +143,11 @@ public class FarStartAuto extends CommandOpMode {
     private final ElapsedTime runTime = new ElapsedTime();
     private long lastLogMs = Long.MIN_VALUE / 2;
     private String step = "waiting for START";
+    // The choices taken so far, with the match clock, for the telemetry and the log
+    private String route = "";
+    private Pose spot;
+    private Pose flower;
+    private Pose hive;
 
     @Override
     public void initialize() {
@@ -164,11 +184,12 @@ public class FarStartAuto extends CommandOpMode {
         PoseFactory p = alliance.poses();
         Pose start = pose(p, START);
         // Straight ahead of the start, facing the HIVE (blue coordinates: +y is away from the audience)
-        Pose spot = pose(p, new double[]{START[0], START[1] + SHOOT_DISTANCE_IN, START[2]});
+        spot = pose(p, new double[]{START[0], START[1] + SHOOT_DISTANCE_IN, START[2]});
+        flower = pose(p, FLOWER);
         Pose park = p.of(144 - (PARK_EDGE_GAP_IN + ROBOT_HALF_LENGTH_IN),
                 ZONE_FAR_EDGE_Y_IN + PARK_SIDE_GAP_IN + ROBOT_HALF_WIDTH_IN, PARK[2]);
         // Where our HIVE is (its pivot), for facing it from the Pinpoint while the cell is not up
-        Pose hive = p.of(TagMap.PIVOT_X_IN, TagMap.PIVOT_Y_IN, 0);
+        hive = p.of(TagMap.PIVOT_X_IN, TagMap.PIVOT_Y_IN, 0);
 
         drivetrain.setAlliance(alliance);
         aim.setAlliance(alliance);
@@ -177,7 +198,8 @@ public class FarStartAuto extends CommandOpMode {
         if (USE_CAMERA) vision.start();
         log.open("farstart", "t_ms,alliance,step,x,y,heading_deg,target,target_state,blue_far,blue_aud,red_far,red_aud,"
                 + "aim_target,aim_has_target,aim_error_deg,turn_power,tags_seen,tag_age_ms,hive_info,hive_rule,far_info,aud_info,"
-                + "loc_x,loc_y,loc_error_in,loc_gain,loc_status,heading_disagreement_deg,speed_in_s,follower_busy,loop_ms");
+                + "loc_x,loc_y,loc_error_in,loc_gain,loc_status,heading_disagreement_deg,speed_in_s,follower_busy,loop_ms,"
+                + "route");
         runTime.reset();
 
         // The cell nearest to our start side is the one the partner's shot brings up: red starts far, blue audience
@@ -191,9 +213,9 @@ public class FarStartAuto extends CommandOpMode {
                 label("waiting for the HIVE to tip"),
                 USE_CAMERA && USE_AIM ? new SequentialCommandGroup(
                         firstWait,
-                        // Never shoot without having seen the cell up: otherwise go straight to PARK
-                        new ConditionalCommand(shoot(), new InstantCommand(), firstWait::succeeded))
-                        : new SequentialCommandGroup(new WaitCommand(CAMERA_OFF_WAIT_MS), shoot())
+                        // Never shoot without having seen the cell up: otherwise go straight to PARK, keeping our balls
+                        new ConditionalCommand(afterFirstTip(), note("no tip seen"), firstWait::succeeded))
+                        : new SequentialCommandGroup(new WaitCommand(CAMERA_OFF_WAIT_MS), afterFirstTip())
         );
 
         // Park from the actual pose, since a timeout can cut the sequence anywhere. A cut wait step counts as
@@ -203,6 +225,7 @@ public class FarStartAuto extends CommandOpMode {
                 new InstantCommand(() -> {
                     boolean late = runTime.seconds() >= PARK_START_BY_S;
                     step = late ? "parking (late)" : "parking";
+                    addToRoute(step);
                     if (STOP_CAMERA_BEFORE_PARK) vision.stop();
                     if (late) speedLimit().set(ForesightConfig.Constraint.NONE);
                     else speedLimit().set(PARK_SPEED_IN_PER_S);
@@ -234,6 +257,7 @@ public class FarStartAuto extends CommandOpMode {
         loopTimer.tick();
         telemetry.addData("Alliance", alliance);
         telemetry.addData("Step", step);
+        telemetry.addData("Route", route.isEmpty() ? "-" : route);
         telemetry.addData("Pose", drivetrain.pose());
         telemetry.addData("Tags", localizer.getStatus());
         telemetry.addData("Aim", "%s, error %.1f deg%s", aim.getTargetName(), aim.getErrorDeg(),
@@ -290,7 +314,70 @@ public class FarStartAuto extends CommandOpMode {
                 String.format("%.2f", localizer.getLastGain()), localizer.getStatus(),
                 String.format("%.1f", localizer.getHeadingDisagreementDeg()),
                 String.format("%.1f", Math.hypot(drivetrain.follower.velocity().vx, drivetrain.follower.velocity().vy)),
-                drivetrain.follower.isBusy(), String.format("%.0f", loopTimer.ms()));
+                drivetrain.follower.isBusy(), String.format("%.0f", loopTimer.ms()), route);
+    }
+
+    // Building blocks: each returns a new command, so the Autos 2 and 3 can put them in another order
+
+    /** Shoot, then the FLOWER and maybe a second shot, each only if the match clock allows it. */
+    private Command afterFirstTip() {
+        return new SequentialCommandGroup(
+                note("shot 1"),
+                shoot(),
+                ifTimeLeft("FLOWER", FLOWER_CUTOFF_S,
+                        new SequentialCommandGroup(
+                                goToFlowerAndIntake(),
+                                ifTimeLeft("shot 2", SECOND_SHOT_CUTOFF_S, secondShot(), note("park with balls"))),
+                        new InstantCommand()));
+    }
+
+    /** Drive to the FLOWER and take balls (placeholder wait). */
+    private Command goToFlowerAndIntake() {
+        return new SequentialCommandGroup(
+                label("to the FLOWER"),
+                driveTo(flower),
+                label("INTAKE (placeholder)"),
+                new WaitCommand(INTAKE_TIME_MS));
+    }
+
+    /** Back to the shoot spot, aim with no waiting (the cell is still up), shoot. */
+    private Command secondShot() {
+        return new SequentialCommandGroup(
+                label("back to the shoot spot"),
+                driveTo(spot),
+                label("aiming (no wait)"),
+                USE_CAMERA && USE_AIM ? aimNoWait(AIM_TIMEOUT_MS) : new InstantCommand(),
+                shoot());
+    }
+
+    /** Turns to the cell with the camera (from the Pinpoint if no tag is in view) until aimed or the time limit. */
+    private Command aimNoWait(long timeoutMs) {
+        return new AimAndWaitForCell(drivetrain, hives, aim, target, hive.x(), hive.y(), timeoutMs, false);
+    }
+
+    /** Runs `then` if the match clock is below cutoffS when this step starts, else `otherwise`; notes the choice. */
+    private Command ifTimeLeft(String what, double cutoffS, Command then, Command otherwise) {
+        return new ConditionalCommand(then, otherwise, () -> {
+            boolean yes = runTime.seconds() < cutoffS;
+            addToRoute(what + (yes ? "" : " skipped"));
+            return yes;
+        });
+    }
+
+    /** A path from wherever the robot is now (an aim may have turned it) to the given pose. */
+    private Command driveTo(Pose to) {
+        return new DeferredCommand(() -> {
+            Pose here = drivetrain.pose();
+            return follow(line(here, to).linear(here, to));
+        }, null);
+    }
+
+    private Command note(String text) {
+        return new InstantCommand(() -> addToRoute(text));
+    }
+
+    private void addToRoute(String text) {
+        route += (route.isEmpty() ? "" : ", ") + String.format("%s %.1fs", text, runTime.seconds());
     }
 
     private static Pose pose(PoseFactory p, double[] xyDeg) {
