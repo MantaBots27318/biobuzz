@@ -67,6 +67,7 @@ public class Shooting extends SubsystemBase {
     private double integral = 0;
     private double lastPosition = 0;
     private double velocity = 0; // ticks per second
+    private double lastPower = 0;
 
     public Shooting(HardwareMap hardwareMap) {
         leftMotor = new MotorEx(hardwareMap, HardwareNames.SHOOTER_LEFT);
@@ -136,6 +137,19 @@ public class Shooting extends SubsystemBase {
 
     public String stateName() {
         return state.name().toLowerCase();
+    }
+
+    /** For tuning and telemetry. */
+    public double target() {
+        return target;
+    }
+
+    public double velocity() {
+        return velocity;
+    }
+
+    public double power() {
+        return lastPower;
     }
 
     /** Ticks from the rest position (0). */
@@ -212,6 +226,7 @@ public class Shooting extends SubsystemBase {
     }
 
     private void setPower(double power) {
+        lastPower = power;
         // Same sign on both motors, as in ShootingTest: they face each other, so the direction
         // of each one is set in the Driver Hub configuration
         leftMotor.set(power);
