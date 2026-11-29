@@ -20,7 +20,7 @@ import org.firstinspires.ftc.teamcode.util.TelemetryUtil;
 @TeleOp(name = "Shooting Test", group = "Test")
 public class ShootingTest extends OpMode {
     public static double POWER = 1;
-    public static double RUN_TIME_S = 0.12;
+    public static double RUN_TIME_S = 0.04;
 
     private DcMotorEx leftMotor, rightMotor;
     private final ElapsedTime timer = new ElapsedTime();

@@ -89,6 +89,8 @@ Keep this up to date with every configuration change on the Driver Hub.
 | `intake`      | Motor             | Expansion Hub    | ?    |
 | `shooterLeft` | Motor             | ?                | ?    |
 | `shooterRight`| Motor             | ?                | ?    |
+| `restSwitchLeft`  | Digital (switch) | ?             | ?    |
+| `restSwitchRight` | Digital (switch) | ?             | ?    |
 
 ## Owners
 
