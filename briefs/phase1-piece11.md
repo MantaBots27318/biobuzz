@@ -19,12 +19,12 @@ built and compiles; part B is built on top of it.
 ## In scope
 
 1. **The maths, no hardware** (`vision/WallSafetyLogic.java`, like `AimLogic`): from a pose, the two back corners of
-   the robot (tracked point 5.1 in. ahead of the back edge, 8.25 in. to each side), their distance to all four walls
+   the robot (tracked point 7.75 in. ahead of the back edge, 8.125 in. to each side; new robot, 2026-11-28), their distance to all four walls
    (field 0 to 144 in.), the smallest one and which wall it is. A look-ahead pose: pose + speed × `LOOK_AHEAD_S`
    (x, y and turn). "Safe" = the smallest distance, now AND at the look-ahead pose, is at least `MIN_BACK_GAP_IN`.
 2. **`subsystems/ShotSafety.java`** (`@Configurable`): reads the Drivetrain pose and `follower.velocity()` in
    `periodic()`, and gives `isSafe()`, `gapIn()`, `nearestWall()` and a status line. Settings: `MIN_BACK_GAP_IN` 10,
-   `LOOK_AHEAD_S` 0.3, `BACK_EDGE_BEHIND_TRACKED_IN` 5.1, `HALF_WIDTH_IN` 8.25, `BLOCK_WHEN_POSITION_UNKNOWN`
+   `LOOK_AHEAD_S` 0.3, `BACK_EDGE_BEHIND_TRACKED_IN` 7.75, `HALF_WIDTH_IN` 8.125 (new robot), `BLOCK_WHEN_POSITION_UNKNOWN`
    (see Decisions). Registered in `Robot`.
 3. **In `MainTeleOp`:**
    - **Shoot (placeholder) on gamepad 2**, bound once with `GamepadEx`. Button = a setting, `RIGHT_BUMPER` for now.
@@ -105,14 +105,16 @@ built and compiles; part B is built on top of it.
 
 ## Facts the builder needs
 
-- Robot 17 in. long, 16.5 in. wide. The Pinpoint's tracked point is 5.1 in. ahead of the back edge (12 in. behind the
-  front edge) and in the middle sideways (`FarStartAuto`, measured 2026-11-21). Re-measure on the final robot.
+- **New robot (2026-11-28):** the tracked point is the centre of the parallel plates (15.5 in. long, 16.25 in. wide);
+  nothing sticks out behind them, and the catapult's 6 in. is from the back of the plates. So the back edge is
+  7.75 in. behind the tracked point and the corners 8.125 in. to each side (the old robot: 5.1 and 8.25). Pods:
+  `xPodOffset` 0, `yPodOffset` -1. Pedro AutoTune on the new robot planned for 2026-11-29.
 - Pedro frame: +x forward, +y left, heading in radians, counter-clockwise. A back corner is at robot-frame
-  (-5.1, ±8.25), turned by the heading and added to the pose.
+  (-7.75, ±8.125), turned by the heading and added to the pose.
 - Field frame (all tag code): (0, 0) where the audience wall meets the red wall, +x toward the blue wall, +y away from
   the audience. Walls: x = 0, x = 144, y = 0 (audience), y = 144 (far).
-- Go-shoot spots, written in blue, turned for red with `alliance.poses()`: audience half (y < 72) = (84.75, 17.1,
-  90 deg); far half = (84.75, 126.9, 270 deg). 84.75 = `TagMap.PIVOT_X_IN`; 17.1 = 12 + 5.1. The side is picked from
+- Go-shoot spots, written in blue, turned for red with `alliance.poses()`: audience half (y < 72) = (84.75, 19.75,
+  90 deg); far half = (84.75, 124.25, 270 deg). 84.75 = `TagMap.PIVOT_X_IN`; 19.75 = 12 + 7.75. The side is picked from
   where the robot is in the field.
 - Pedro 3.0.1: `follower.velocity()` returns a `Velocity` (check its methods by compiling). Paths:
   `Paths.line(a, b).linear(a, b)` with `.withTimeout(...)`; a path from "where I am now" goes through

@@ -2,6 +2,15 @@
 
 ## To do at the robot (nothing here has run on the robot yet unless it says so)
 
+- **New robot (user, 2026-11-28): most Pinpoint and Pedro measurements come from the old robot and are wrong now.**
+  Idea being discussed: make the Pinpoint's tracked point the robot's centre (set the pod offsets from the centre).
+  Everything measured from the tracked point must then be measured again: pod offsets (`pedro/Constants.java`, now
+  2.3 / -5.8), `ShotSafety.BACK_EDGE_BEHIND_TRACKED_IN` (5.1) and `HALF_WIDTH_IN` (8.25), the sensor mounts
+  (`SENSOR_SIDE_IN`, `SENSOR_FORWARD_OF_BACK_IN`), `FarStartAuto` `ROBOT_HALF_LENGTH_IN` (12), `ROBOT_HALF_WIDTH_IN`
+  and `START` (y 5.1), the camera offset in `TagLocalizer` (6 / 0), and probably a new Pedro AutoTune.
+  2026-11-28: decided and put in piece 11 (see PLAN.md, "New robot"): centre of the plates, pods 0 / -1, back edge
+  7.75, half width 8.125, start (82.125, 7.75). Left: front stick-out, the camera offset, the sensor mounts, the
+  Pedro AutoTune (2026-11-29).
 - **Measure the TeleOp start spot** and set `TELEOP_START_ENABLED`, `TELEOP_START_X_IN`, `TELEOP_START_Y_IN` and
   `TELEOP_START_HEADING_DEG` in `TagLocalizer`'s settings (they are placeholders, option off). Added 2026-11-08.
 - **On the final robot:** measure the Limelight's camera offsets from the robot's reference point (now 6 in. forward,

@@ -43,8 +43,10 @@ public class Constants {
             c -> {
                 c.name.set(HardwareNames.PINPOINT);
                 c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-                c.xPodOffset.set(2.3);
-                c.yPodOffset.set(-5.8);
+                // New robot (2026-11-28): the tracked point is the centre of the parallel plates. Forward pod down
+                // the centre (0 sideways), strafe pod 1 in. behind it. To prove with Odometry Check (half turns)
+                c.xPodOffset.set(0.0);
+                c.yPodOffset.set(-1.0);
                 c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
                 c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
                 c.globalDistanceUnit.set(DistanceUnit.INCH);

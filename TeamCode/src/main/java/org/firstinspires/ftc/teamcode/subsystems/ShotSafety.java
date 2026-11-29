@@ -25,17 +25,21 @@ public class ShotSafety extends SubsystemBase {
     /** 6 in. catapult reach + 4 in. gap, from the robot's back edge. */
     public static double MIN_BACK_GAP_IN = 10;
     public static double LOOK_AHEAD_S = 0.3;
-    /** From the Pinpoint's tracked point to the back edge (FarStartAuto, measured 2026-11-21). Re-measure on the final robot. */
-    public static double BACK_EDGE_BEHIND_TRACKED_IN = 5.1;
-    public static double HALF_WIDTH_IN = 8.25;
+    /**
+     * New robot (2026-11-28): the tracked point is the centre of the parallel plates (15.5 x 16.25 in.) and nothing
+     * sticks out behind them, so the back edge is half the length and the corners half the width to each side.
+     */
+    public static double BACK_EDGE_BEHIND_TRACKED_IN = 7.75;
+    public static double HALF_WIDTH_IN = 8.125;
     /** True: with no known position (no Auto before, no tag seen yet) shooting is refused. False: it is allowed. */
     public static boolean BLOCK_WHEN_POSITION_UNKNOWN = true;
 
-    // Back distance sensors. TODO measure the mounts on the final robot (placeholders)
+    // Back distance sensors, mounted symmetrically: measured on the new robot 2026-11-28 (user), 7.125 in. to each
+    // side of the centre and 7 in. behind it, so 0.75 in. ahead of the back of the plates (7.75 behind the centre)
     /** How far each sensor is from the middle, sideways (left one +, right one -). */
-    public static double SENSOR_SIDE_IN = 7;
+    public static double SENSOR_SIDE_IN = 7.125;
     /** How far the lens is ahead of the robot's back edge (0 = at the edge). */
-    public static double SENSOR_FORWARD_OF_BACK_IN = 0;
+    public static double SENSOR_FORWARD_OF_BACK_IN = 0.75;
     /** A reading only counts within this angle of square to the wall. */
     public static double SENSOR_ANGLE_MAX_DEG = 20;
     /** Sensors are only asked when the wall behind is expected within this distance. */

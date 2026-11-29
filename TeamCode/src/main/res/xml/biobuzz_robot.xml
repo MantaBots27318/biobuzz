@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<!--
+    The robot's hardware configuration. After a full install it shows up on the Driver Hub
+    (Configure Robot) as "biobuzz_robot": activate it there. It cannot be edited on the Driver Hub.
+
+    Every name must match robot/HardwareNames.java, and every change must also go in the
+    "Wiring" table of TeamCode/README.md.
+
+    I2C buses (checked on the robot by the user, 2026-11-28):
+    - pinpoint: Control Hub, I2C bus 1. Bus 0 holds the hub's built-in IMU.
+    - distanceLeft (Expansion Hub) / distanceRight (Control Hub), REV 2m Distance Sensors facing back, each on I2C
+      bus 2 of its hub (user, 2026-11-28). The two sensors have the same I2C address, so they can never share a bus.
+-->
+<Robot type="FirstInspires-FTC">
+    <LynxUsbDevice name="Control Hub Portal" serialNumber="(embedded)" parentModuleAddress="173">
+        <LynxModule name="Expansion Hub 2" port="2">
+            <goBILDA5202SeriesMotor name="backLeft" port="0" />
+            <goBILDA5202SeriesMotor name="frontLeft" port="1" />
+            <goBILDA5202SeriesMotor name="shooterLeft" port="2" />
+            <goBILDA5202SeriesMotor name="intake" port="3" />
+            <REV_VL53L0X_RANGE_SENSOR name="distanceLeft" port="0" bus="2" />
+        </LynxModule>
+        <LynxModule name="Control Hub" port="173">
+            <goBILDA5202SeriesMotor name="shooterRight" port="0" />
+            <goBILDA5202SeriesMotor name="frontRight" port="1" />
+            <goBILDA5202SeriesMotor name="backRight" port="2" />
+            <Servo name="flowerIntake" port="5" />
+            <goBILDAPinpoint name="pinpoint" port="0" bus="1" />
+            <REV_VL53L0X_RANGE_SENSOR name="distanceRight" port="0" bus="2" />
+        </LynxModule>
+    </LynxUsbDevice>
+    <EthernetDevice name="limelight" serialNumber="EthernetOverUsb:eth0:172.29.0.29" port="0" ipAddress="172.29.0.1" />
+</Robot>

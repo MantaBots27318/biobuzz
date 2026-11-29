@@ -397,6 +397,24 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
      loop in turn**; no cost elsewhere. Fallback if the loop is still too slow: a background thread.
    - Still open: see "Open questions".
 
+## New robot: Pinpoint tracked point = the robot's centre (2026-11-28, user)
+
+- Many Pinpoint and Pedro measurements come from the old robot. The tracked point becomes the **centre of the
+  parallel plates** (protruding parts are hard to measure): plates 15.5 in. long (forward), 16.25 in. wide, so the
+  centre is 7.75 in. from front and back and 8.125 in. from each side.
+- Pods (user): the forward pod runs down the centre, so `xPodOffset` = 0; the strafe pod is 1 in. behind the centre,
+  so `yPodOffset` = -1. To prove with "Odometry Check" (half turns).
+- Then: back edge 7.75 (was 5.1), half width 8.125 (was 8.25), go-shoot centre 19.75 in. from the wall (was 17.1).
+  User, same day: nothing sticks out behind the plates, and the 6 in. catapult reach is from the back of the plates.
+  **Put inside piece 11** (user), on `feat/shot-safety`: pod offsets 0 / -1, `ShotSafety` 7.75 / 8.125, far-start
+  start (82.125, 7.75), half width 8.125 for the park. Same day (user): the intake sticks out about 1 in. past the
+  front of the plates, so the park's front edge is 8.75 in. ahead of the centre; the distance sensors are
+  symmetrical, 7.125 in. to each side and 7 in. behind the centre (0.75 in. ahead of the back of the plates); the
+  **camera is in a whole new spot**: its offsets, height, tilt and yaw must be measured from the centre (the code
+  still has the old robot's 6 / 0 / 14 in. / 35 deg). Still open: the start's "2 in. from the centre line".
+- **Pedro AutoTune on the new robot: planned for 2026-11-29 (user).** Until then paths and the Auto use the old
+  robot's tuning.
+
 ## Open questions
 
 - Shooting safety, TeleOp with no Auto before it (position unknown until a tag is seen): block shooting, or allow
