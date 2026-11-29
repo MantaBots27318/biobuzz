@@ -68,6 +68,7 @@ We drive with PlayStation controllers, so buttons go by their PlayStation names:
 | 1 (driver) | Square / Circle during init | Choose the blue / red alliance |
 | 2 (operator) | Hold Cross | Intake: collect |
 | 2 (operator) | Hold Circle | Intake: eject |
+| 2 (operator) | Press Square | FLOWER intake servo: switch between stowed and the FLOWER position (stowed at INIT) |
 
 ## Rules
 
@@ -86,19 +87,24 @@ We drive with PlayStation controllers, so buttons go by their PlayStation names:
 
 ## Wiring
 
-Keep this up to date with every configuration change on the Driver Hub.
+The configuration lives in the code: `TeamCode/src/main/res/xml/biobuzz_robot.xml`. After a full install,
+activate "biobuzz_robot" on the Driver Hub (Configure Robot). It cannot be edited there: change the file,
+this table and `robot/HardwareNames.java` together.
 
-| Name (config) | Type              | Hub              | Port |
-|---------------|-------------------|------------------|------|
-| `frontLeft`   | Motor             | Control Hub      | ?    |
-| `frontRight`  | Motor             | Control Hub      | ?    |
-| `backLeft`    | Motor             | Control Hub      | ?    |
-| `backRight`   | Motor             | Control Hub      | ?    |
-| `pinpoint`    | goBILDA Pinpoint  | Control Hub I2C  | ?    |
-| `intake`      | Motor             | Expansion Hub    | ?    |
-| `limelight`   | Limelight 3A      | Control Hub USB  | ?    |
-| `shooterLeft` | Motor             | ?                | ?    |
-| `shooterRight`| Motor             | ?                | ?    |
+| Name (config)  | Type              | Hub              | Port |
+|----------------|-------------------|------------------|------|
+| `backLeft`     | Motor             | Expansion Hub    | 0    |
+| `frontLeft`    | Motor             | Expansion Hub    | 1    |
+| `shooterLeft`  | Motor             | Expansion Hub    | 2    |
+| `intake`       | Motor             | Expansion Hub    | 3    |
+| `shooterRight` | Motor             | Control Hub      | 0    |
+| `frontRight`   | Motor             | Control Hub      | 1    |
+| `backRight`    | Motor             | Control Hub      | 2    |
+| `flowerIntake` | Servo             | Control Hub      | 5    |
+| `pinpoint`     | goBILDA Pinpoint  | Control Hub I2C  | bus 1 |
+| `limelight`    | Limelight 3A      | Control Hub USB  | -    |
+| `distanceLeft` | REV 2M Distance Sensor, left plate, facing back (optional) | Expansion Hub I2C | bus 2 |
+| `distanceRight`| REV 2M Distance Sensor, right plate, facing back (optional) | Control Hub I2C | bus 2 |
 
 ## Owners
 

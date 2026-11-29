@@ -103,13 +103,14 @@ teamcode/
 ├── subsystems/                  1 class = 1 mechanism
 │   ├── Drivetrain.java          drivetrain (holds the Pedro Follower)
 │   ├── Intake.java              example mechanism, the template to copy
+│   ├── FlowerIntake.java        the FLOWER intake servo: stowed or FLOWER position (optional, stowed at INIT)
 │   ├── Vision.java              the Limelight: AprilTags in view
 │   ├── Hives.java               which CELL of each HIVE is up (from the tags)
 │   ├── HiveAim.java             how much to turn to face the up CELL (Limelight only)
 │   └── TagLocalizer.java        nudges the Pinpoint x and y toward what the tags say
 ├── robot/
 │   ├── Robot.java               creates and registers every subsystem, enables bulk reads
-│   ├── HardwareNames.java       ALL hardware configuration names
+│   ├── HardwareNames.java       ALL hardware configuration names (the file itself: res/xml/biobuzz_robot.xml)
 │   └── BatteryVoltage.java      battery voltage (re-read every 500 ms) and compensation
 ├── vision/
 │   ├── TagMap.java              where each AprilTag is on the field + camera position from a tag
@@ -156,7 +157,8 @@ teamcode/
    It exposes a **high-level API**: `intake.collect()`, `lift.goTo(LiftPosition.HIGH)`, never
    `motor.setPower(0.8)` from an OpMode.
 3. **Hardware configuration names live in `HardwareNames.java`** and nowhere else. A name that is
-   added or changed must also be updated in the "Wiring" table of `TeamCode/README.md`.
+   added or changed must also be updated in the "Wiring" table of `TeamCode/README.md` and in the
+   configuration file `TeamCode/src/main/res/xml/biobuzz_robot.xml` (what the Driver Hub activates).
 4. **Settings** (powers, servo positions, gains, timeouts) are `public static` (not `final`) fields
    **at the top of the class**, with `@Configurable` on the class so they can be changed live in
    Panels. Put the unit in the name when useful (`..._MS`, `..._DEG`).
@@ -201,7 +203,7 @@ Our OpModes extend `CommandOpMode`:
 | Method | When | What goes in it |
 |---|---|---|
 | `initialize()` | once, at INIT | `withPanels`, `reset()`, `new Robot(...)`, button bindings |
-| `initialize_loop()` | in a loop during INIT | alliance selection, display. Nothing should move |
+| `initialize_loop()` | in a loop during INIT | alliance selection, display. No driving or motors; servos may go to their start position (decided 2026-11-28) |
 | `preRun()` | once, at START | set the starting pose, schedule the Auto's sequence |
 | `run()` | in a loop after START | continuous inputs (sticks), then `super.run()`, then telemetry |
 

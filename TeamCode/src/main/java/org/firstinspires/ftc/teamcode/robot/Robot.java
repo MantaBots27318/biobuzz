@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.seattlesolvers.solverslib.command.CommandScheduler;
 
 import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
+import org.firstinspires.ftc.teamcode.subsystems.FlowerIntake;
 import org.firstinspires.ftc.teamcode.subsystems.HiveAim;
 import org.firstinspires.ftc.teamcode.subsystems.Hives;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
@@ -20,6 +21,7 @@ public class Robot {
     public final BatteryVoltage battery;
     public final Drivetrain drivetrain;
     public final Intake intake;
+    public final FlowerIntake flower;
     public final Vision vision;
     public final Hives hives;
     public final HiveAim aim;
@@ -33,11 +35,12 @@ public class Robot {
         battery = new BatteryVoltage(hardwareMap);
         drivetrain = new Drivetrain(hardwareMap);
         intake = new Intake(hardwareMap, battery);
+        flower = new FlowerIntake(hardwareMap);
         vision = new Vision(hardwareMap);
         hives = new Hives(vision);
         aim = new HiveAim(vision, hives);
         localizer = new TagLocalizer(drivetrain, vision, hives);
 
-        CommandScheduler.getInstance().registerSubsystem(drivetrain, intake, vision, hives, aim, localizer);
+        CommandScheduler.getInstance().registerSubsystem(drivetrain, intake, flower, vision, hives, aim, localizer);
     }
 }

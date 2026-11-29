@@ -126,3 +126,10 @@
 - Limit an Auto by the match clock (seconds since START), not by adding up time limits: added-up limits broke the
   30 s rule as soon as one wait changed. A late park at full speed works well (user).
 - A value changed in the code during testing (camera tilt 28 -> 35) must be written in the notes the same day.
+
+## 2026-11-28: FLOWER intake servo (piece 12)
+- Start a new servo's positions at the middle (0.5), not 0.0 or 1.0: a far value can swing it hard and break
+  something. Tune from 0.5 in small steps in Panels (user). Tuned: stowed 0.52, FLOWER 0.39.
+- Servos may go to their start position during INIT (user); only driving and motors wait for START.
+- The robot config XML lives in the repo now (`res/xml/biobuzz_robot.xml`): a change needs a full install, then
+  choosing "biobuzz_robot" on the Driver Hub. Keep it and the README "Wiring" table in step.

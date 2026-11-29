@@ -27,6 +27,10 @@
 
 ## Later
 
+- **Merge `MainTeleOp.java` by hand (2026-11-28).** Piece 12 (`feat/flower-intake`, Square = FLOWER servo, stow at
+  INIT, "Flower intake" telemetry line) and piece 13 (`feat/drive-modes`, drive modes and start heading) both change
+  it. When the branches are combined, keep both sets of changes. Piece 11 (`feat/shot-safety`) changes it too.
+
 - **Ask whether `master` should be merged into `feat/outtake-test`, `movement-testing` or `shooting-test`** (old,
   October, maybe teammates'). Why: they still use A/B/X/Y and would fail the new Build check in a PR. Added 2026-11-22.
 
