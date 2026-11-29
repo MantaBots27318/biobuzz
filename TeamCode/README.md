@@ -61,11 +61,13 @@ We drive with PlayStation controllers, so buttons go by their PlayStation names:
 
 | Gamepad | Input | Action |
 |---|---|---|
-| 1 (driver) | Left stick | Field-centric movement (forward = away from the driver) |
+| 1 (driver) | Left stick | Movement: field-centric (forward = away from the driver) or robot-centric (forward = the robot's front) |
 | 1 (driver) | Right stick (X axis) | Rotation |
-| 1 (driver) | BACK | Reset the heading (robot facing away from the driver) |
+| 1 (driver) | Press Triangle | Switch field-centric / robot-centric (field-centric at start; robot-centric until the heading is known) |
+| 1 (driver) | BACK (SHARE) | Reset the heading: press it when the robot faces away from the driver |
 | 1 (driver) | Hold RIGHT_BUMPER | Turn by itself to face the up CELL of our HIVE (needs a tag in view; the right stick turns again on release) |
 | 1 (driver) | Square / Circle during init | Choose the blue / red alliance |
+| 1 (driver) | D-pad during init (TeleOp with no Auto before it) | Which way the robot faces, from the driver's view: Up = away from me, Left = my left, Down = toward me, Right = my right. Nothing pressed: the tags set the heading |
 | 2 (operator) | Hold Cross | Intake: collect |
 | 2 (operator) | Hold Circle | Intake: eject |
 

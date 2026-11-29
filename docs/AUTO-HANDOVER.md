@@ -20,7 +20,7 @@ seen the cell up.
 | `subsystems/Vision` | `start()` / `stop()` the Limelight, `getTags()` (camera frame x right, y down, z forward, inches, plus roll/pitch/yaw), `getAgeMs()`, `getFrameId()`, `getLatencyMs()` |
 | `subsystems/Hives` | per cell (`Cluster.BLUE_FAR/BLUE_AUDIENCE/RED_FAR/RED_AUDIENCE`): `getState()` UP / DOWN / MOVING / NOT_SEEN, `getLastKnownState()`, `isCellUp(cluster)` (UP, settled, seen a moment ago: the shooting condition), `getSideUp(hive)` / `getLastKnownSideUp(hive)` (FAR / AUDIENCE / UNKNOWN) |
 | `subsystems/HiveAim` | `setAlliance()`, `hasTarget()`, `turnPower()` (counter-clockwise positive, 0 when aimed or no target), `isAimed()`, `getErrorDeg()`, `getTargetName()`. It does NOT move the robot |
-| `subsystems/TagLocalizer` | nudges the Pinpoint's x and y toward the tags (heading never changed); `setPoseKnown()`, `ENABLED`, status text. Runs by itself in `periodic()` |
+| `subsystems/TagLocalizer` | nudges the Pinpoint's x and y toward the tags (heading never changed, except once in a TeleOp that starts with no known heading: `setHeadingKnown(false)`, then 3 agreeing pictures set it); `setPoseKnown()`, `ENABLED`, status text. Runs by itself in `periodic()` |
 | `vision/TagMap` | where each of the 16 tags is on the field for each HIVE position; `cameraFromTag(...)` |
 | `vision/HiveLogic`, `AimLogic`, `LocalizerLogic` | the maths, no hardware, easy to check on their own |
 | `subsystems/Drivetrain` | `follower` (Pedro), `pose()`, `setPose()`, `driveFieldCentric(forward, lateral, turn)` |
