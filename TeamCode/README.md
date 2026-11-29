@@ -97,11 +97,11 @@ Keep this up to date with every configuration change on the Driver Hub.
 | `frontRight`  | Motor             | Control Hub      | ?    |
 | `backLeft`    | Motor             | Control Hub      | ?    |
 | `backRight`   | Motor             | Control Hub      | ?    |
-| `pinpoint`    | goBILDA Pinpoint  | Control Hub I2C  | ?    |
+| `pinpoint`    | goBILDA Pinpoint  | Control Hub I2C  | bus 1 |
 | `intake`      | Motor             | Expansion Hub    | ?    |
 | `limelight`   | Limelight 3A      | Control Hub USB  | ?    |
-| `distanceLeft` | REV 2M Distance Sensor, left plate, facing back (optional: the TeleOp starts without it) | Control Hub I2C | ? (own bus: not the Pinpoint's, not the other sensor's) |
-| `distanceRight`| REV 2M Distance Sensor, right plate, facing back (optional: the TeleOp starts without it) | Control Hub I2C | ? (own bus: not the Pinpoint's, not the other sensor's) |
+| `distanceLeft` | REV 2M Distance Sensor, left plate, facing back (optional: the TeleOp starts without it) | Expansion Hub I2C | bus 2 |
+| `distanceRight`| REV 2M Distance Sensor, right plate, facing back: **out of the configuration since 2026-11-29** (to add back later) | Control Hub I2C | bus 2 |
 | `shooterLeft` | Motor             | ?                | ?    |
 | `shooterRight`| Motor             | ?                | ?    |
 

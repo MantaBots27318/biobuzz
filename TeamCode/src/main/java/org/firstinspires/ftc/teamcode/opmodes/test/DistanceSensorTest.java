@@ -81,8 +81,8 @@ public class DistanceSensorTest extends CommandOpMode {
     public void initialize() {
         telemetry = TelemetryUtil.withPanels(telemetry);
         reset();
-        left.sensor = new BackDistance(hardwareMap, HardwareNames.DISTANCE_LEFT);
-        right.sensor = new BackDistance(hardwareMap, HardwareNames.DISTANCE_RIGHT);
+        left.sensor = create(HardwareNames.DISTANCE_LEFT);
+        right.sensor = create(HardwareNames.DISTANCE_RIGHT);
         BackDistance.READ_PERIOD_MS = PERIODS_MS[periodIndex];
         resetNumbers();
 
@@ -113,6 +113,7 @@ public class DistanceSensorTest extends CommandOpMode {
         worstLoopMs = Math.max(worstLoopMs, loopTimer.ms());
 
         for (Side side : new Side[]{left, right}) {
+            if (side.sensor == null) continue;
             side.add();
             if (side.sensor.readThisLoop()) {
                 log.row(System.currentTimeMillis(), testNumber, BackDistance.READ_PERIOD_MS, side.label,
@@ -126,6 +127,10 @@ public class DistanceSensorTest extends CommandOpMode {
         telemetry.addData("Loop", "%.1f ms (worst %.1f)", loopTimer.ms(), worstLoopMs);
         for (Side side : new Side[]{left, right}) {
             BackDistance s = side.sensor;
+            if (s == null) {
+                telemetry.addData(side.label, "not in the configuration");
+                continue;
+            }
             telemetry.addData(side.label + " now", s.hasReading() ? String.format("%.1f in", s.distanceIn())
                     : "nothing seen");
             if (side.seen > 0) {
@@ -143,6 +148,15 @@ public class DistanceSensorTest extends CommandOpMode {
     @Override
     public void end() {
         log.close();
+    }
+
+    /** A sensor missing from the configuration is skipped (the right one is out of the config since 2026-11-29). */
+    private BackDistance create(String name) {
+        try {
+            return new BackDistance(hardwareMap, name);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private void resetNumbers() {

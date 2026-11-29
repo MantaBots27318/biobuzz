@@ -2,6 +2,21 @@
 
 ## To do at the robot (nothing here has run on the robot yet unless it says so)
 
+- **Far-start Auto speed limits are from the old robot (found 2026-11-29).** `MAX_SPEED_IN_PER_S` 40 was "about 60%
+  of the top speed" (68.7 in/s); the new robot's top speed is 49.2, so 40 is now about 80%, and `PARK_SPEED_IN_PER_S`
+  50 is above the top speed (no limit in practice). Why it matters: the 40 was chosen so the odometry pods do not
+  lift on hard direction changes. Decide new values when the Auto is tested on the new robot (test 9 of piece 11).
+  Update 2026-11-29: after the second Foresight run the top speed is 69.7 in/s (old robot 68.7), so 40 is about 57%
+  again, as on the old robot, and the park's 50 is a real limit again. Still to confirm in the Auto test.
+- **Shot safety: drop a distance sensor at once when one read is very slow (found 2026-11-29).** Why: the right
+  sensor showed "Error communicating with I2C device(s) 'distanceRight'" and each read took 240 ms (the left one
+  30 ms asked every loop, about 6 ms asked less often). Piece 11 only drops a sensor after 1 s without a valid
+  reading, so the TeleOp loop would stutter for about a second first. Fix: a read slower than about 50 ms marks
+  it lost straight away. Cause of the error itself: being checked (restart with the sensor plugged in, socket
+  label, swap cables).
+  2026-11-29: done (`ShotSafety.SENSOR_SLOW_READ_MS` 50). **Later: add the right sensor back** (user: crunch time);
+  first find why the hub could not talk to it (restart with it plugged in, socket label, swap cables with the left
+  one), then put its line back in `res/xml/biobuzz_robot.xml` (the comment there has it).
 - **New robot (user, 2026-11-28): most Pinpoint and Pedro measurements come from the old robot and are wrong now.**
   Idea being discussed: make the Pinpoint's tracked point the robot's centre (set the pod offsets from the centre).
   Everything measured from the tracked point must then be measured again: pod offsets (`pedro/Constants.java`, now

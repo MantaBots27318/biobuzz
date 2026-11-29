@@ -99,7 +99,7 @@ teamcode/
 │   ├── teleop/MainTeleOp.java   "A. TeleOp": the match TeleOp
 │   ├── auto/FarStartAuto.java   "A. Auto: far start": the match Auto, one for both alliances
 │   ├── auto/MainAuto.java       "Old Auto (placeholder)", group Test: the first template, placeholder poses
-│   └── test/                    SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors)
+│   └── test/                    SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors), PinpointCheck (pod status, sockets, directions)
 ├── subsystems/                  1 class = 1 mechanism
 │   ├── Drivetrain.java          drivetrain (holds the Pedro Follower)
 │   ├── Intake.java              example mechanism, the template to copy
@@ -108,7 +108,8 @@ teamcode/
 │   ├── HiveAim.java             how much to turn to face the up CELL (Limelight only)
 │   ├── TagLocalizer.java        nudges the Pinpoint x and y toward what the tags say
 │   ├── ShotSafety.java          is a shot safe? both back corners at least 10 in. from the four walls, now and 0.3 s ahead; asks the sensors
-│   └── BackDistance.java        one back distance sensor (two on the robot; read on demand by ShotSafety, optional in Robot)
+│   ├── BackDistance.java        one back distance sensor (two on the robot; read on demand by ShotSafety, optional in Robot)
+│   └── PinpointStatus.java      the Pinpoint's own status and raw pod counts (Pinpoint Check only)
 ├── robot/
 │   ├── Robot.java               creates and registers every subsystem, enables bulk reads
 │   ├── HardwareNames.java       ALL hardware configuration names

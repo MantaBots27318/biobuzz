@@ -8,8 +8,11 @@
 
     I2C buses (checked on the robot by the user, 2026-11-28):
     - pinpoint: Control Hub, I2C bus 1. Bus 0 holds the hub's built-in IMU.
-    - distanceLeft (Expansion Hub) / distanceRight (Control Hub), REV 2m Distance Sensors facing back, each on I2C
-      bus 2 of its hub (user, 2026-11-28). The two sensors have the same I2C address, so they can never share a bus.
+    - distanceLeft (Expansion Hub), REV 2m Distance Sensor facing back, on I2C bus 2 (user, 2026-11-28).
+    - distanceRight: taken out of the configuration 2026-11-29 (the hub could not talk to it; crunch time, to add
+      back later). It was on the Control Hub, I2C bus 2: put back
+      <REV_VL53L0X_RANGE_SENSOR name="distanceRight" port="0" bus="2" /> inside the Control Hub to use it again.
+      The two sensors have the same I2C address, so they can never share a bus.
 -->
 <Robot type="FirstInspires-FTC">
     <LynxUsbDevice name="Control Hub Portal" serialNumber="(embedded)" parentModuleAddress="173">
@@ -26,7 +29,6 @@
             <goBILDA5202SeriesMotor name="backRight" port="2" />
             <Servo name="flowerIntake" port="5" />
             <goBILDAPinpoint name="pinpoint" port="0" bus="1" />
-            <REV_VL53L0X_RANGE_SENSOR name="distanceRight" port="0" bus="2" />
         </LynxModule>
     </LynxUsbDevice>
     <EthernetDevice name="limelight" serialNumber="EthernetOverUsb:eth0:172.29.0.29" port="0" ipAddress="172.29.0.1" />

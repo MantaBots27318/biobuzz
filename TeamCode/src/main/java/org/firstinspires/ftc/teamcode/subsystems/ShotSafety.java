@@ -56,6 +56,11 @@ public class ShotSafety extends SubsystemBase {
     public static double SENSOR_MAX_VALID_IN = 78;
     public static long SENSOR_FROZEN_MS = 1000;
     public static long SENSOR_LOST_MS = 1000;
+    /**
+     * One read slower than this drops the sensor at once: a healthy read takes about 6 ms, a sensor the hub cannot
+     * talk to takes about 240 ms per read (2026-11-29), which would make the loop stutter until SENSOR_LOST_MS.
+     */
+    public static double SENSOR_SLOW_READ_MS = 50;
     /** Moving toward or away from the wall faster than this (in/s) means a reading that never changes is stuck. */
     public static double SENSOR_MOVING_IN_S = 3;
     /** Sensor and position gaps more than this apart are shown as a disagreement (never changes the decision). */
@@ -179,6 +184,7 @@ public class ShotSafety extends SubsystemBase {
             }
             lastReadMs = s.device.readMs();
             worstReadMs = Math.max(worstReadMs, lastReadMs);
+            if (ok && lastReadMs > SENSOR_SLOW_READ_MS) ok = false;
             if (ok) {
                 boolean moving = Math.abs(WallSafetyLogic.speedToward(s.beam, vx, vy)) > SENSOR_MOVING_IN_S;
                 s.track.addReading(s.device.distanceIn(), now, limits, moving);

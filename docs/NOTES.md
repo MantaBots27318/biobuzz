@@ -160,3 +160,24 @@
   So the wait is gone when asked less often, but one read always costs about 5.7 ms. "Nothing within 2 m" is
   reported as exactly 322.4 in. (8190 mm); the long blind runs were the sensors pointing at open space (user).
   Both sensors sometimes read 0.0 in.: treat as a bad value (too close or touching), never as "safe".
+- 2026-11-29, new robot, AutoTune day: the forward odometry pod was unplugged during the first Pinpoint Tuner run
+  (its offsets were meaningless). The Foresight Tuner stops only when the Pinpoint's x passes the distance, so a pod
+  that is unplugged or in the wrong socket (X/Y swapped) makes it drive forever; the tuner's direction steps cannot
+  notice swapped sockets. A. TeleOp could not strafe: a missing thrust bearing (user). TeleOp driving uses no
+  motor encoders and no pod feedback, only the Pinpoint heading.
+- 2026-11-29, "Pinpoint Check": the X and Y pod cables were in each other's sockets (that is why the Foresight
+  Tuner never stopped). After swapping them back, pushing left counted backward, so `yPodDirection` is REVERSED
+  (the Pinpoint Tuner's FORWARD was found with the pods swapped). The turn was right.
+- 2026-11-29, "Path Check" logs (`biobuzz/pathcheck-1795981618864.csv` and `-1795981664676.csv`), 36 in. ahead:
+  - With the 40 in/s limit: full power to 31 in., brakes, stops at 36.0 in. by the Pinpoint (held 35.97 to 36.55).
+    Clean, and the tape agreed (user: "it was good"). Peak speed 45.6 in/s (the limit is not a hard cap).
+  - With no limit: reaches 66.5 in/s, although the Foresight Tuner measured the top speed as 49.2. Brakes at 26 in.,
+    goes back to full power at 28.7 in. (the stutter), brakes again, was arriving at about 36 when a second move
+    ("auto replay", D-pad up, pressed by accident: user) started and added 8 in. (end 43 in.). So the overshoot in that run is the second move;
+    the stutter is the controller. Likely cause: the tuner's top speed is too low (its run was too short to reach
+    full speed), so Foresight's braking guesses are off above about 49 in/s.
+- 2026-11-29, Path Check after the second Foresight run (`biobuzz/pathcheck-1795983678127.csv` limited,
+  `-1795983762410.csv` no limit), 36 in. ahead: limited, top 41.6 in/s, one braking from 31 in., settles at 36.26;
+  no limit, top 65.9 in/s, one braking from 23 in. (no going back to full power), peak 37.13, settles at 36.36.
+  **Pedro is tuned on the new robot**; go shoot needs no speed limit of its own. Path Check holds the end of a move,
+  so the robot fights being pushed back to the start (the user had to run the two moves in two runs).

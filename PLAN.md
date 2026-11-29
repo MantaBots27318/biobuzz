@@ -414,6 +414,25 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
   still has the old robot's 6 / 0 / 14 in. / 35 deg). Still open: the start's "2 in. from the centre line".
 - **Pedro AutoTune on the new robot: planned for 2026-11-29 (user).** Until then paths and the Auto use the old
   robot's tuning.
+- 2026-11-29 AutoTune, part 1 (user): Mecanum Tuner gave new motor directions (front left, back left REVERSE; front
+  right, back right FORWARD; the old robot had FL, BL, BR FORWARD and FR REVERSE). Pinpoint Tuner: y pod direction
+  FORWARD (was REVERSED), offsets 0.60 / -0.14. Those offsets are from the point the robot spins around (about
+  0.9 in. behind and 0.6 in. right of the plate centre); **kept the plate centre, tape 0 / -1 (user)**, so the other
+  numbers stay symmetric. Foresight could not run: the robot turned hard when it should go forward, most likely
+  because the new directions were not in the code yet (tuned values only live until a restart or install).
+
+- 2026-11-29 AutoTune, part 2: Foresight Tuner done after the pod fixes (X/Y swapped back, y pod REVERSED, found
+  with "Pinpoint Check"); its values are in `pedro/Constants.java`. New robot top speed: 49.2 in/s forward,
+  42.1 strafe (old robot 68.7 / 47.9). One odd value: the strafe quadratic brake coefficient is negative
+  (-0.00085); watch for strafe overshoot in the Tests.
+  **Replaced the same day by a second Foresight run** (Distance 72 in. or more): top speed 69.7 forward, 55.4 strafe,
+  all brake values positive. The first run's 49 was too low (Path Check logged 66 in/s) and made paths without a
+  speed limit stutter.
+- **2026-11-29 (user): the right distance sensor is out for now** ("crunch time, if we have time later we'll add
+  it back"). The hub could not talk to it ("Error communicating with I2C device(s) 'distanceRight'", 240 ms per
+  read). Taken out of the configuration file; the code runs without it (the left one and the position still
+  work). With one sensor, a shot with the position unknown can no longer be allowed by the sensors (both are
+  needed), so the "position unknown" rule applies. Also added: one read slower than 50 ms drops a sensor at once.
 
 ## Open questions
 
