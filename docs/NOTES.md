@@ -181,3 +181,14 @@
   no limit, top 65.9 in/s, one braking from 23 in. (no going back to full power), peak 37.13, settles at 36.36.
   **Pedro is tuned on the new robot**; go shoot needs no speed limit of its own. Path Check holds the end of a move,
   so the robot fights being pushed back to the start (the user had to run the two moves in two runs).
+- 2026-11-29, Hive State Test log (`biobuzz/hivestate-1795985715039.csv`, red HIVE, new camera 37 deg / 12.5 in.):
+  **heights are right and steady**: up cell 38.4 in. above the camera (= 50.9 in., expected about 49.7), down cell
+  23.7 (= 36.2, expected 35.9), so the tilt and height are right. The MOVING flicker came from the **tag angle of the
+  lower cell, which had only 2 tags in view**: it jumps between about 32 deg (right) and about 67 or 103 deg (the
+  well-known flip of a small tag's 3D angle), outside 30 +/- 20 in 40% of the pictures while nothing moved. The up
+  cell (4 tags) never left the range. The real tip at about 25 s showed in both cells (angles 2 to 15 deg, heights
+  closing in) and was caught.
+- 2026-11-29, Hive State Test with the "upper cell's angle only" rule (`biobuzz/hivestate-1795986041252.csv`):
+  steady HIVE 0 to 8 s, "audience cell UP" every picture with no false MOVING (the lower cell's angle still
+  flipped to 67 deg twice, now ignored); the tip was caught at once. No tags after a tip is normal: a tip turns
+  the tags away from that side of the field (user), so the other state is seen from the other side.

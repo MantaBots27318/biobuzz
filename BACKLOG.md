@@ -2,6 +2,12 @@
 
 ## To do at the robot (nothing here has run on the robot yet unless it says so)
 
+- **Check the far-start Auto's blue start pose (found 2026-11-29).** The code's blue start is (82.125, 7.75, 90):
+  back on the audience wall, blue half, left side 2 in. from the centre line (the red far start turned 180 deg).
+  The user, about that spot: "we never start there". If the team's real blue start is elsewhere, the Auto's poses
+  are wrong for blue. Ask where the robot really starts on each alliance before testing the Auto (piece 11 test 9).
+  **Closed the same day:** the user does start there ("I lied"), and the team now has a new Auto, so the far-start
+  Auto's start is not a worry. To ask: where the new Auto lives (branch, who wrote it) before the competition build.
 - **Far-start Auto speed limits are from the old robot (found 2026-11-29).** `MAX_SPEED_IN_PER_S` 40 was "about 60%
   of the top speed" (68.7 in/s); the new robot's top speed is 49.2, so 40 is now about 80%, and `PARK_SPEED_IN_PER_S`
   50 is above the top speed (no limit in practice). Why it matters: the 40 was chosen so the odometry pods do not
@@ -26,6 +32,7 @@
   2026-11-28: decided and put in piece 11 (see PLAN.md, "New robot"): centre of the plates, pods 0 / -1, back edge
   7.75, half width 8.125, start (82.125, 7.75). Left: front stick-out, the camera offset, the sensor mounts, the
   Pedro AutoTune (2026-11-29).
+  2026-11-29: all done (front 8.75, sensors 7.125 / -7, AutoTune twice, camera 6.5 / 0 / 12.5 in. / 37 deg).
 - **Measure the TeleOp start spot** and set `TELEOP_START_ENABLED`, `TELEOP_START_X_IN`, `TELEOP_START_Y_IN` and
   `TELEOP_START_HEADING_DEG` in `TagLocalizer`'s settings (they are placeholders, option off). Added 2026-11-08.
 - **On the final robot:** measure the Limelight's camera offsets from the robot's reference point (now 6 in. forward,

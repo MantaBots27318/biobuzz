@@ -434,6 +434,30 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
   work). With one sensor, a shot with the position unknown can no longer be allowed by the sensors (both are
   needed), so the "position unknown" rule applies. Also added: one read slower than 50 ms drops a sensor at once.
 
+- **Camera on the new robot (user, 2026-11-29):** lens 6.5 in. ahead of the plate centre, on the centre line, facing
+  forward (yaw 0), 12.5 in. above the floor, tilted 37 deg up from level (the user said "-37 or 53 from vertical";
+  read as 37 up, since it must look up at the tags). In `TagLocalizer` (6.5 / 0 / 0) and `Hives` (37 / 12.5). To
+  check with Tag Map Check.
+
+- **HIVE tipping check uses the upper cell's angle only (user, 2026-11-29):** "we just can't fully trust the bottom"
+  cell (darker, bars in the way); its 2-tag angle flipped in 40% of the pictures (NOTES). The lower cell's height
+  still counts. Switch: `Hives.ANGLE_FROM_UPPER_CELL_ONLY` (on). Set aside: "ignore a cell's angle under 3 tags"
+  (the user: sometimes we are not fully square, so fewer tags show even on a good cell).
+
+- **Camera checked (2026-11-29):** Hive State Test (heights right, tip caught) and Localization Test ("looks good",
+  user) with the new mount values. Camera done.
+- **Protection padding (user, 2026-11-29):** padding on the U-channels above the parallel plates sticks out behind
+  the plates, so the catapult is not hit if the robot touches a wall. The wall safety is unchanged: its 10 in. is
+  counted from the back of the plates (6 in. catapult reach + 4 in. gap), and the catapult still reaches 6 in.
+  behind the plates. What changes: the robot can no longer put the plates against a wall, so any start pose with
+  "back on the wall" must add the padding depth (far-start Auto start y = 7.75 + padding). Depth: to measure.
+  User, same day: not needed here; the new Auto gets a new start position and heading, done by a teammate.
+
+## Crunch time (2026-11-29, user)
+
+- **The next competition is this week.** Priority: what makes the robot score and not break (camera numbers, the
+  catapult, one build with pieces 11, 12 and 13, the Auto on the new robot). Order chosen today: camera numbers first.
+
 ## Open questions
 
 - Shooting safety, TeleOp with no Auto before it (position unknown until a tag is seen): block shooting, or allow

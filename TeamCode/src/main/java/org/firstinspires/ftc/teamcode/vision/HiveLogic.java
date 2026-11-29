@@ -68,13 +68,38 @@ public final class HiveLogic {
      */
     public static Verdict classify(Reading a, Reading b, double cameraHeightIn, double thresholdIn,
                                    double minHeightDifferenceIn, double angleDeg, double toleranceDeg) {
+        return classify(a, b, cameraHeightIn, thresholdIn, minHeightDifferenceIn, angleDeg, toleranceDeg, false);
+    }
+
+    /**
+     * @param upperOnly when true, only the upper cell's angle can call a tip: the lower cell is darker and behind
+     *                  the HIVE's bars, and its angle flips with few tags (2026-11-29). Its height still counts.
+     */
+    public static Verdict classify(Reading a, Reading b, double cameraHeightIn, double thresholdIn,
+                                   double minHeightDifferenceIn, double angleDeg, double toleranceDeg,
+                                   boolean upperOnly) {
         if (a == null && b == null) return new Verdict(Raw.NONE, Raw.NONE, "no tags in view");
 
-        boolean aOff = a != null && Math.abs(a.angleFromDownDeg - angleDeg) > toleranceDeg;
-        boolean bOff = b != null && Math.abs(b.angleFromDownDeg - angleDeg) > toleranceDeg;
-        if (aOff || bOff) {
+        boolean tipping;
+        if (upperOnly) {
+            Reading upper;
+            if (a != null && b != null) {
+                upper = a.heightAboveCameraIn >= b.heightAboveCameraIn ? a : b;
+            } else {
+                Reading seen = a != null ? a : b;
+                // A lone cell only has its angle checked when its height says it is the up one
+                upper = seen.heightAboveCameraIn + cameraHeightIn >= thresholdIn ? seen : null;
+            }
+            tipping = upper != null && Math.abs(upper.angleFromDownDeg - angleDeg) > toleranceDeg;
+        } else {
+            boolean aOff = a != null && Math.abs(a.angleFromDownDeg - angleDeg) > toleranceDeg;
+            boolean bOff = b != null && Math.abs(b.angleFromDownDeg - angleDeg) > toleranceDeg;
+            tipping = aOff || bOff;
+        }
+        if (tipping) {
             return new Verdict(a == null ? Raw.NONE : Raw.MOVING, b == null ? Raw.NONE : Raw.MOVING,
-                    "angle is not " + Math.round(angleDeg) + " deg: tipping");
+                    (upperOnly ? "upper cell's angle" : "angle") + " is not " + Math.round(angleDeg)
+                            + " deg: tipping");
         }
 
         if (a != null && b != null) {
