@@ -22,6 +22,7 @@
             <goBILDA5202SeriesMotor name="shooterLeft" port="2" />
             <goBILDA5202SeriesMotor name="intake" port="3" />
             <REV_VL53L0X_RANGE_SENSOR name="distanceLeft" port="0" bus="2" />
+            <DigitalDevice name="restSwitchLeft" port="1"/>
         </LynxModule>
         <LynxModule name="Control Hub" port="173">
             <goBILDA5202SeriesMotor name="shooterRight" port="0" />
@@ -29,6 +30,7 @@
             <goBILDA5202SeriesMotor name="backRight" port="2" />
             <Servo name="flowerIntake" port="5" />
             <goBILDAPinpoint name="pinpoint" port="0" bus="1" />
+            <DigitalDevice name="restSwitchRight" port="1"/>
         </LynxModule>
     </LynxUsbDevice>
     <EthernetDevice name="limelight" serialNumber="EthernetOverUsb:eth0:172.29.0.29" port="0" ipAddress="172.29.0.1" />

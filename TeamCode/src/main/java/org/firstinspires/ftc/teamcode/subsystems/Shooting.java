@@ -28,16 +28,18 @@ import org.firstinspires.ftc.teamcode.robot.HardwareNames;
 @Configurable
 public class Shooting extends SubsystemBase {
     // Shot
-    public static double POWER = 0.5;
-    public static double SHOOT_TIME_MS = 150;
+    public static double POWER = 1;
+    /** True when the encoder counts down while the catapult moves towards the shot. */
+    public static boolean ENCODER_REVERSED = true;
+    public static double SHOOT_TIME_MS = 160;
 
     // Position PID (ticks -> power). Start with kP only, then add kD to damp, kI only if needed
-    public static double KP = 0.01;
+    public static double KP = 0.1;
     public static double KI = 0.0;
     public static double KD = 0.0;
     /** Constant power added while holding, to fight the springs (negative if they pull up). */
-    public static double HOLD_FEEDFORWARD = 0.0;
-    public static double HOLD_MAX_POWER = 0.4;
+    public static double HOLD_FEEDFORWARD = -2.0;
+    public static double HOLD_MAX_POWER = 0.56;
 
     // Return to rest: the target slides down instead of jumping, which gives a soft landing
     public static double RETURN_SPEED_TICKS_PER_S = 300;
@@ -46,7 +48,7 @@ public class Shooting extends SubsystemBase {
     public static double REST_TOLERANCE_TICKS = 10;
 
     // Homing: drives down gently until a rest switch is pressed
-    public static double HOME_POWER = 0.15;
+    public static double HOME_POWER = 0.65;
     public static double HOME_TIMEOUT_MS = 4000;
 
     /** Most switches read false when pressed. Set to true if yours read true when pressed. */
@@ -68,6 +70,11 @@ public class Shooting extends SubsystemBase {
     private double lastPosition = 0;
     private double velocity = 0; // ticks per second
     private double lastPower = 0;
+    // Switches are read once per loop, at the start of periodic() (each read is a hub request).
+    // The counters are for diagnosing missed presses: how many presses each switch showed us.
+    private boolean leftRaw, rightRaw, leftPressed, rightPressed;
+    private int leftPressCount = 0, rightPressCount = 0;
+    private double loopHz = 0;
 
     public Shooting(HardwareMap hardwareMap) {
         leftMotor = new MotorEx(hardwareMap, HardwareNames.SHOOTER_LEFT);
@@ -76,18 +83,24 @@ public class Shooting extends SubsystemBase {
         rightSwitch = hardwareMap.get(DigitalChannel.class, HardwareNames.REST_SWITCH_RIGHT);
         leftSwitch.setMode(DigitalChannel.Mode.INPUT);
         rightSwitch.setMode(DigitalChannel.Mode.INPUT);
+        readSwitches();
         lastPosition = position();
     }
 
     /** Finds the rest position: goes down gently until a switch is pressed, calls that 0, then holds it. */
     public void home() {
-        if (restSwitchPressed()) zeroHere();
-        else enter(State.HOMING);
+        if(state == State.HOLDING)
+            return;
+        readSwitches();
+        if (restSwitchPressed())
+            zeroHere();
+        else 
+            enter(State.HOMING);
     }
 
     /** Calls the current position 0 (rest) and holds it. Also used when a switch is pressed. */
     public void zeroHere() {
-        zeroOffset += (int) Math.round(position());
+        zeroOffset = leftMotor.getCurrentPosition(); // the raw reading here is now 0
         lastPosition = 0;
         homed = true;
         target = 0;
@@ -124,15 +137,32 @@ public class Shooting extends SubsystemBase {
         return homed && Math.abs(position()) <= REST_TOLERANCE_TICKS;
     }
 
-    /** True when at least one of the two rest switches is pressed (OR). */
+    /** True when at least one of the two rest switches is pressed (OR), as read this loop. */
     public boolean restSwitchPressed() {
-        return pressed(leftSwitch) || pressed(rightSwitch);
+        return leftPressed || rightPressed;
     }
 
-    /** For telemetry: which switches are pressed, to check the wiring. */
+    /** Diagnostics: presses seen by the code (rising edges) since the subsystem was created. */
+    public int leftPressCount() {
+        return leftPressCount;
+    }
+
+    public int rightPressCount() {
+        return rightPressCount;
+    }
+
+    /** Diagnostics: how often periodic() runs. A low value means short presses can be missed. */
+    public double loopHz() {
+        return loopHz;
+    }
+
+    /**
+     * For telemetry: each switch's raw reading (true / false) and what it means with the current
+     * SWITCH_PRESSED_WHEN_HIGH. Use the raw value to find out which polarity your switches have.
+     */
     public String switchesName() {
-        return "left " + (pressed(leftSwitch) ? "pressed" : "open")
-                + ", right " + (pressed(rightSwitch) ? "pressed" : "open");
+        return "left raw=" + leftRaw + " (" + (leftPressed ? "pressed" : "open")
+                + "), right raw=" + rightRaw + " (" + (rightPressed ? "pressed" : "open") + ")";
     }
 
     public String stateName() {
@@ -154,13 +184,16 @@ public class Shooting extends SubsystemBase {
 
     /** Ticks from the rest position (0). */
     public double position() {
-        return leftMotor.getCurrentPosition() - zeroOffset;
+        double ticks = leftMotor.getCurrentPosition() - zeroOffset;
+        return ENCODER_REVERSED ? -ticks : ticks;
     }
 
     @Override
     public void periodic() {
         double dt = Math.max(loopTimer.seconds(), 1e-3);
         loopTimer.reset();
+        loopHz = 1.0 / dt;
+        readSwitches();
         double position = position();
         velocity = (position - lastPosition) / dt;
         lastPosition = position;
@@ -201,8 +234,14 @@ public class Shooting extends SubsystemBase {
         }
     }
 
-    private boolean pressed(DigitalChannel channel) {
-        return channel.getState() == SWITCH_PRESSED_WHEN_HIGH;
+    private void readSwitches() {
+        leftRaw = leftSwitch.getState();
+        rightRaw = rightSwitch.getState();
+        boolean wasLeft = leftPressed, wasRight = rightPressed;
+        leftPressed = leftRaw == SWITCH_PRESSED_WHEN_HIGH;
+        rightPressed = rightRaw == SWITCH_PRESSED_WHEN_HIGH;
+        if (leftPressed && !wasLeft) leftPressCount++;
+        if (rightPressed && !wasRight) rightPressCount++;
     }
 
     private void startReturn() {
@@ -229,7 +268,7 @@ public class Shooting extends SubsystemBase {
         lastPower = power;
         // Same sign on both motors, as in ShootingTest: they face each other, so the direction
         // of each one is set in the Driver Hub configuration
-        leftMotor.set(power);
+        leftMotor.set(-power);
         rightMotor.set(power);
     }
 }

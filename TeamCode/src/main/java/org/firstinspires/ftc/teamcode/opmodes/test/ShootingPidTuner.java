@@ -46,6 +46,8 @@ public class ShootingPidTuner extends CommandOpMode {
         telemetry.addData("State", shooting.stateName());
         telemetry.addData("Homed", shooting.isHomed());
         telemetry.addData("Switches", shooting.switchesName());
+        telemetry.addData("Presses seen", "left %d, right %d", shooting.leftPressCount(), shooting.rightPressCount());
+        telemetry.addData("Loop", "%.0f Hz", shooting.loopHz());
         telemetry.addData("Position (ticks)", "%.0f", shooting.position());
         telemetry.addData("Target (ticks)", "%.0f", shooting.target());
         telemetry.addData("Error (ticks)", "%.0f", shooting.target() - shooting.position());
