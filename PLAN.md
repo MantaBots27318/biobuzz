@@ -66,6 +66,14 @@ Source: [TeamCode/docs/manual/](TeamCode/docs/manual/) (on `master` once PR #7 i
   **Done 2026-11-22 as piece 9** (brief: briefs/phase1-piece9.md): the check is `scripts/check-button-names.sh`, run
   first in the Build workflow. BACK is noted as the PS SHARE button. The old branches (`feat/outtake-test`,
   `movement-testing`, `shooting-test`) were not touched: ask the user before merging `master` into any of them.
+- **2026-11-28, FLOWER intake (piece 12):** the `flowerIntake` servo has two positions, `STOWED_POS` and
+  `FLOWER_POS`; each press of Square (gamepad 2) switches to the other one, on press. The intake motor is not part of
+  it, and the intake buttons stay hold-to-run (Cross forward, Circle backward, release stops). Auto: `stow()` /
+  `toFlower()` are ready, used with piece 10.
+  Servo on Control Hub port 5; the robot config is now in the repo (`TeamCode/src/main/res/xml/biobuzz_robot.xml`,
+  activate "biobuzz_robot" on the Driver Hub after a full install). **Done 2026-11-28**, tested on the robot:
+  `STOWED_POS` 0.52, `FLOWER_POS` 0.39. **Servos go to their start position during INIT** (user: "that's the point of
+  INIT"); the old "nothing moves in init" note in CLAUDE.md is for driving and motors.
 
 ## Idea to confirm: telling when a HIVE has finished tipping
 
@@ -508,3 +516,7 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
 - **Photon (PhotonFTC), set aside 2026-11-22.** A library that speeds up talking to the hub's motors and sensors.
   Why set aside: it does not touch the Limelight (the cause of our slow loop), it is marked experimental, and nothing
   shows it works with SDK 12. It may come back if the hub reads turn out to be the slow part.
+- **FLOWER intake twitch and slow intake, set aside 2026-11-28.** The first idea for piece 12: the intake motor spins
+  slowly while the `flowerIntake` servo twitches between two positions around 0.5 (vertical down). Why set aside: the
+  user chose the simpler version, a servo with two positions (stowed / FLOWER) switched by one press. It may come back
+  if balls do not come out of the FLOWER with the simple version.

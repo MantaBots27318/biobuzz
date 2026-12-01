@@ -204,3 +204,9 @@
 - 2026-11-30, piece 11 tests 6 (bypass) and 7 (go shoot) work (user). Go shoot "powers through" at full speed, and pressing L1 again at the spot gives a jolt each time (a new, very short path started at full power). The user: "maybe a PID would be nice".
 - 2026-11-30, piece 11 tests 7 (go shoot, full speed, no jolt on re-press) and 8 (Limelight unplugged mid-TeleOp: still smooth, safety and go shoot work) pass (user). The Tags line kept the last "corrected" message after the unplug.
 - 2026-11-30, piece 11 tests 10 to 15 (left distance sensor: square, turned, obstacle, position unknown, unplugged, loop) all work (user). The Pose line still showed the old run's x and y with the position unknown: misleading (fixed the same day: "not known yet").
+## 2026-11-28: FLOWER intake servo (piece 12)
+- Start a new servo's positions at the middle (0.5), not 0.0 or 1.0: a far value can swing it hard and break
+  something. Tune from 0.5 in small steps in Panels (user). Tuned: stowed 0.52, FLOWER 0.39.
+- Servos may go to their start position during INIT (user); only driving and motors wait for START.
+- The robot config XML lives in the repo now (`res/xml/biobuzz_robot.xml`): a change needs a full install, then
+  choosing "biobuzz_robot" on the Driver Hub. Keep it and the README "Wiring" table in step.

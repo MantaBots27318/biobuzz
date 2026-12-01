@@ -24,6 +24,7 @@ import com.seattlesolvers.solverslib.command.WaitUntilCommand;
 import com.seattlesolvers.solverslib.pedroCommand.FollowPathCommand;
 
 import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
+import org.firstinspires.ftc.teamcode.subsystems.FlowerIntake;
 import org.firstinspires.ftc.teamcode.subsystems.HiveAim;
 import org.firstinspires.ftc.teamcode.subsystems.Hives;
 import org.firstinspires.ftc.teamcode.subsystems.TagLocalizer;
@@ -121,6 +122,7 @@ public class FarStartAuto extends CommandOpMode {
 
     // Only what this Auto needs (shoot and intake are placeholders), so the configuration needs no intake
     private Drivetrain drivetrain;
+    private FlowerIntake flower;
     private Vision vision;
     private Hives hives;
     private HiveAim aim;
@@ -146,6 +148,9 @@ public class FarStartAuto extends CommandOpMode {
         hives = new Hives(vision);
         aim = new HiveAim(vision, hives);
         localizer = new TagLocalizer(drivetrain, vision, hives);
+        // Servos go to their start position during INIT
+        flower = new FlowerIntake(hardwareMap);
+        flower.stow();
         // Vision first, then Hives, then the others: each reads the one before it
         // The position correction stays off until the camera is mounted for real: with the taped Limelight it moved
         // the Pinpoint 5 in. wrong in y (2026-11-21) and the park ended past the zone

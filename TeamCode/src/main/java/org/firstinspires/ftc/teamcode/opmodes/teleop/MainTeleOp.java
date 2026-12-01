@@ -83,6 +83,12 @@ public class MainTeleOp extends CommandOpMode {
                 .whenHeld(new StartEndCommand(robot.intake::collect, robot.intake::stop, robot.intake));
         operator.getGamepadButton(GamepadKeys.Button.CIRCLE)
                 .whenHeld(new StartEndCommand(robot.intake::eject, robot.intake::stop, robot.intake));
+        // Operator: each press moves the FLOWER intake servo to its other position
+        operator.getGamepadButton(GamepadKeys.Button.SQUARE)
+                .whenPressed(new InstantCommand(robot.flower::cycle, robot.flower));
+
+        // Servos go to their start position during INIT
+        robot.flower.stow();
 
         // Operator: shoot is a placeholder (no shooter yet); the wall safety decides, the bypass overrides it
         operator.getGamepadButton(SHOOT_BUTTON).whenPressed(this::shoot);
@@ -163,6 +169,7 @@ public class MainTeleOp extends CommandOpMode {
         }
         telemetry.addData("Aim", "%s, error %.1f deg%s", robot.aim.getTargetName(), robot.aim.getErrorDeg(),
                 robot.aim.isAimed() ? " (aimed)" : "");
+        telemetry.addData("Flower intake", robot.flower.status());
         telemetry.update();
     }
 

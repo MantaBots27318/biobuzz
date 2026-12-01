@@ -71,6 +71,7 @@ We drive with PlayStation controllers, so buttons go by their PlayStation names:
 | 2 (operator) | Hold Circle | Intake: eject |
 | 2 (operator) | RIGHT_BUMPER (R1), placeholder | Shoot (only a "SHOT (placeholder)" line for 1 s for now). Refused with a short rumble on both gamepads if a back corner is or will be less than 10 in. from a wall; long rumble on both if the position is unknown |
 | 2 (operator) | Hold LEFT_BUMPER (L1), placeholder | Bypass: the wall safety is off while held (when the position is wrong) |
+| 2 (operator) | Press Square | FLOWER intake servo: switch between stowed and the FLOWER position (stowed at INIT) |
 
 ## Rules
 
@@ -89,21 +90,24 @@ We drive with PlayStation controllers, so buttons go by their PlayStation names:
 
 ## Wiring
 
-Keep this up to date with every configuration change on the Driver Hub.
+The configuration lives in the code: `TeamCode/src/main/res/xml/biobuzz_robot.xml`. After a full install,
+activate "biobuzz_robot" on the Driver Hub (Configure Robot). It cannot be edited there: change the file,
+this table and `robot/HardwareNames.java` together.
 
-| Name (config) | Type              | Hub              | Port |
-|---------------|-------------------|------------------|------|
-| `frontLeft`   | Motor             | Control Hub      | ?    |
-| `frontRight`  | Motor             | Control Hub      | ?    |
-| `backLeft`    | Motor             | Control Hub      | ?    |
-| `backRight`   | Motor             | Control Hub      | ?    |
-| `pinpoint`    | goBILDA Pinpoint  | Control Hub I2C  | bus 1 |
-| `intake`      | Motor             | Expansion Hub    | ?    |
-| `limelight`   | Limelight 3A      | Control Hub USB  | ?    |
+| Name (config)  | Type              | Hub              | Port |
+|----------------|-------------------|------------------|------|
+| `backLeft`     | Motor             | Expansion Hub    | 0    |
+| `frontLeft`    | Motor             | Expansion Hub    | 1    |
+| `shooterLeft`  | Motor             | Expansion Hub    | 2    |
+| `intake`       | Motor             | Expansion Hub    | 3    |
+| `shooterRight` | Motor             | Control Hub      | 0    |
+| `frontRight`   | Motor             | Control Hub      | 1    |
+| `backRight`    | Motor             | Control Hub      | 2    |
+| `flowerIntake` | Servo             | Control Hub      | 5    |
+| `pinpoint`     | goBILDA Pinpoint  | Control Hub I2C  | bus 1 |
+| `limelight`    | Limelight 3A      | Control Hub USB  | -    |
 | `distanceLeft` | REV 2M Distance Sensor, left plate, facing back (optional: the TeleOp starts without it) | Expansion Hub I2C | bus 2 |
 | `distanceRight`| REV 2M Distance Sensor, right plate, facing back: **out of the configuration since 2026-11-29** (to add back later) | Control Hub I2C | bus 2 |
-| `shooterLeft` | Motor             | ?                | ?    |
-| `shooterRight`| Motor             | ?                | ?    |
 
 ## Owners
 

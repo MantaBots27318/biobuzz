@@ -3,7 +3,8 @@ package org.firstinspires.ftc.teamcode.robot;
 /**
  * Every Driver Hub configuration name, in one place.
  * They must match the active configuration on the Control Hub exactly (case included).
- * The wiring (port -> name) is documented in TeamCode/README.md.
+ * The configuration file is TeamCode/src/main/res/xml/biobuzz_robot.xml; the wiring (port -> name)
+ * is documented in TeamCode/README.md.
  */
 public final class HardwareNames {
     private HardwareNames() {}
@@ -25,6 +26,7 @@ public final class HardwareNames {
 
     // Mechanisms
     public static final String INTAKE = "intake";
+    public static final String FLOWER_INTAKE = "flowerIntake";
     public static final String SHOOTER_LEFT = "shooterLeft";
     public static final String SHOOTER_RIGHT = "shooterRight";
 }
