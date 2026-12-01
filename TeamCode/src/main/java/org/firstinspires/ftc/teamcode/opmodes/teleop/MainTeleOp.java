@@ -83,7 +83,7 @@ public class MainTeleOp extends CommandOpMode {
         // Driver: use when the robot faces away from the driver
         driver.getGamepadButton(GamepadKeys.Button.BACK).whenPressed(new InstantCommand(() -> {
             robot.drivetrain.resetHeading();
-            robot.localizer.setHeadingKnown(true);
+            robot.localizer.setHeadingFromDriver();
             headingSource = "SHARE";
         }));
         // Driver: switches between field-centric and robot-centric
@@ -150,7 +150,7 @@ public class MainTeleOp extends CommandOpMode {
         } else if (headingChoice.isChosen()) {
             // Heading told by the driver; the first good tag reading sets the position
             robot.drivetrain.setHeadingFromDriver(headingChoice.offsetDeg());
-            robot.localizer.setHeadingKnown(true);
+            robot.localizer.setHeadingFromDriver();
             robot.localizer.setPoseKnown(false);
             headingSource = "the D-pad";
         } else {

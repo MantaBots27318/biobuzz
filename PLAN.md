@@ -517,6 +517,10 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
 - **Protecting against a wrong SHARE press (refuse it when the tags disagree, or re-check after it), set aside
   2026-11-30.** Why: the user chose to train the drivers instead (press SHARE only when the robot faces away from
   them; robot-centric with Triangle means they rarely need it). May come back if it happens in a match.
+  **Came back the same day, in another form (user):** "the camera can override SHARE if it sees tags; SHARE is mostly
+  for when there is no camera". Built on `comp/week1`: a heading told by a driver (SHARE, or the D-pad at INIT) is
+  checked once by the tags (3 agreeing pictures) and replaced, with the whole pose, if they disagree by more than
+  `TagLocalizer.DRIVER_HEADING_OVERRIDE_DEG` (20); without the camera it simply stays. Refusing SHARE stays set aside.
 
 - **Go shoot speed chosen from the trip's length (1.5 x distance, 15 to 50 in/s), set aside 2026-11-30.** Why: tried on
   the robot, "too sluggish" (user); Pedro already brakes by itself and short trips never reach top speed.
