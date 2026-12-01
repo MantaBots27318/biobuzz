@@ -13,6 +13,7 @@
   Ideas for the combined build: once the tags have set the heading (piece 13), check a SHARE press against what the
   tags say and refuse it (rumble) if they disagree by a lot; or after SHARE, mark the position unknown until a tag
   confirms. With piece 13's robot-centric mode, drivers may not need SHARE as much.
+  **Decided 2026-11-30 (user): no code change, train the drivers** (see PLAN.md, Set aside).
 - **Check the far-start Auto's blue start pose (found 2026-11-29).** The code's blue start is (82.125, 7.75, 90):
   back on the audience wall, blue half, left side 2 in. from the centre line (the red far start turned 180 deg).
   The user, about that spot: "we never start there". If the team's real blue start is elsewhere, the Auto's poses
