@@ -2,6 +2,17 @@
 
 ## To do at the robot (nothing here has run on the robot yet unless it says so)
 
+- **Go shoot is rough (user, 2026-11-30, "maybe a PID would be nice, just maybe").** It drives at full speed and,
+  pressed again at the spot, jolts each time. Cause: every press builds a new Pedro path from where the robot is;
+  near the spot that path is tiny but still starts at full power; the "skip" distance is only 0.5 in. Ideas: skip
+  the path within about 2 in. and 5 deg of the spot (only aim); a go-shoot speed limit (a setting); hold the spot
+  at the end (Pedro's hold) so a push does not move it.
+- **SHARE (reset heading) pressed at the wrong moment breaks the wall safety and go shoot (found 2026-11-30).** Why:
+  SHARE tells the robot "I face away from the driver"; pressed while facing elsewhere, the heading is wrong, then the
+  tags put x and y in the wrong place and the safety can show a wrong OK (the user did it in test 3 to drive).
+  Ideas for the combined build: once the tags have set the heading (piece 13), check a SHARE press against what the
+  tags say and refuse it (rumble) if they disagree by a lot; or after SHARE, mark the position unknown until a tag
+  confirms. With piece 13's robot-centric mode, drivers may not need SHARE as much.
 - **Check the far-start Auto's blue start pose (found 2026-11-29).** The code's blue start is (82.125, 7.75, 90):
   back on the audience wall, blue half, left side 2 in. from the centre line (the red far start turned 180 deg).
   The user, about that spot: "we never start there". If the team's real blue start is elsewhere, the Auto's poses
@@ -14,28 +25,10 @@
   lift on hard direction changes. Decide new values when the Auto is tested on the new robot (test 9 of piece 11).
   Update 2026-11-29: after the second Foresight run the top speed is 69.7 in/s (old robot 68.7), so 40 is about 57%
   again, as on the old robot, and the park's 50 is a real limit again. Still to confirm in the Auto test.
-- **Shot safety: drop a distance sensor at once when one read is very slow (found 2026-11-29).** Why: the right
-  sensor showed "Error communicating with I2C device(s) 'distanceRight'" and each read took 240 ms (the left one
-  30 ms asked every loop, about 6 ms asked less often). Piece 11 only drops a sensor after 1 s without a valid
-  reading, so the TeleOp loop would stutter for about a second first. Fix: a read slower than about 50 ms marks
-  it lost straight away. Cause of the error itself: being checked (restart with the sensor plugged in, socket
-  label, swap cables).
-  2026-11-29: done (`ShotSafety.SENSOR_SLOW_READ_MS` 50). **Later: add the right sensor back** (user: crunch time);
-  first find why the hub could not talk to it (restart with it plugged in, socket label, swap cables with the left
-  one), then put its line back in `res/xml/biobuzz_robot.xml` (the comment there has it).
-- **New robot (user, 2026-11-28): most Pinpoint and Pedro measurements come from the old robot and are wrong now.**
-  Idea being discussed: make the Pinpoint's tracked point the robot's centre (set the pod offsets from the centre).
-  Everything measured from the tracked point must then be measured again: pod offsets (`pedro/Constants.java`, now
-  2.3 / -5.8), `ShotSafety.BACK_EDGE_BEHIND_TRACKED_IN` (5.1) and `HALF_WIDTH_IN` (8.25), the sensor mounts
-  (`SENSOR_SIDE_IN`, `SENSOR_FORWARD_OF_BACK_IN`), `FarStartAuto` `ROBOT_HALF_LENGTH_IN` (12), `ROBOT_HALF_WIDTH_IN`
-  and `START` (y 5.1), the camera offset in `TagLocalizer` (6 / 0), and probably a new Pedro AutoTune.
-  2026-11-28: decided and put in piece 11 (see PLAN.md, "New robot"): centre of the plates, pods 0 / -1, back edge
-  7.75, half width 8.125, start (82.125, 7.75). Left: front stick-out, the camera offset, the sensor mounts, the
-  Pedro AutoTune (2026-11-29).
-  2026-11-29: all done (front 8.75, sensors 7.125 / -7, AutoTune twice, camera 6.5 / 0 / 12.5 in. / 37 deg).
 - **Measure the TeleOp start spot** and set `TELEOP_START_ENABLED`, `TELEOP_START_X_IN`, `TELEOP_START_Y_IN` and
   `TELEOP_START_HEADING_DEG` in `TagLocalizer`'s settings (they are placeholders, option off). Added 2026-11-08.
-- **On the final robot:** measure the Limelight's camera offsets from the robot's reference point (now 6 in. forward,
+- **On the final robot:** (2026-11-29: the camera mount is measured and checked, 6.5 / 0 / 12.5 in. / 37 deg; still
+  open: the aim gains in `HiveAim`) measure the Limelight's camera offsets from the robot's reference point (now 6 in. forward,
   0 left in `TagLocalizer`) and its real tilt and height and set `Hives.CAMERA_TILT_DEG` and
   `Hives.CAMERA_HEIGHT_IN` (now 35 deg and 14 in. on the test setup; 35 confirmed by the user 2026-11-22, the 28 of
   2026-11-08 is older). The 6 / 0 offsets were measured 2026-11-14 from the Pinpoint's tracked point BEFORE the pod
@@ -69,30 +62,15 @@
 
 ## Later
 
-- **Back-wall shooting safety (user, 2026-11-28), being planned:** do not shoot when the robot's BACK EDGE (not
-  its centre) is within 10 in. of any wall, also when the robot is at a slant. Why: the catapult swings out behind
-  the robot and would shatter on the wall. When shoot is pressed too close, make the PS controller(s) rumble. A
-  toggle button during the match turns the safety off, for when the Pinpoint and the camera are wrong (or the
-  camera is down and the Pinpoint is off). A camera that unplugs mid-match must not break or slow anything.
-  Check the Autos against the rule too. Found while planning it: in "A. Auto: far start" the robot starts with its
-  back on the wall and shoots after `SHOOT_DISTANCE_IN` = 8 in., so its back is 8 in. from the wall when it
-  shoots: it breaks the rule (the second shot is at the same spot). There is no shooter subsystem yet (the Auto's
-  shoot is a placeholder wait; `ShootingTest` spins two flywheel motors, not a catapult).
-- **Back distance sensor for the shooting safety (user's idea from the start, 2026-11-28), not decided.** Why: it
-  would see walls AND other robots, even with the camera down and the Pinpoint off. Worry: the field walls are clear
-  plastic, and the light changes between HQ, competitions and the time of day. Notes: REV's 2m Distance Sensor is a
-  laser time-of-flight sensor (not colour), but lasers can see through clear walls or read them badly; an
-  ultrasonic sensor (sound) bounces off clear plastic and does not care about light, but it is wide and slower.
-  To do: test the REV 2m sensor against a real field wall at HQ, and check in the manual's robot rules which
-  sensors are allowed. Would be an extra check on top of the position-based one.
-  2026-11-28: "Distance Sensor Test" (group Test, `subsystems/BackDistance`, config names `distanceLeft` and `distanceRight` since 2026-11-28) built on
-  `feat/shot-safety` for the user's HQ tests. **Tested 2026-11-28 (user): it reads the clear wall fine.** Plan: one
-  sensor on each side of the robot, not used for now (piece 11 stays position-based), maybe useful later.
-  **2026-11-28, later the same day (user): use them after all, combined with the position.** The sensor reads the
-  wall fine only within about 20 deg of square to it; the Pinpoint heading says that angle well, and the tags are
-  in view when shooting. So a sensor reading counts only when the robot is in that angle range. Think through every
-  way the robot can be placed and every case where a value is very bad or missing, and combine the sources. Being
-  planned (likely a piece after 11; piece 11 stays position-only).
+- **Add the right distance sensor back (user, 2026-11-29: crunch time, later).** The hub could not talk to it on the
+  Control Hub's I2C bus 2 ("Error communicating", 240 ms per read). First: restart with it plugged in, check the
+  socket label, swap cables with the left one. Then put its line back in `res/xml/biobuzz_robot.xml` (the comment
+  there has it). With both sensors, the sensors can also allow a shot when the position is unknown.
+
+- **Go shoot: steer around fixed field obstacles (the HIVE feet) (user, 2026-11-30), if there is time.** Why: Pedro
+  drives a straight line to the spot, and sometimes that line goes through a HIVE foot. Not urgent: L1 is mostly
+  used close to the spot. Idea: a list of fixed obstacles (they never move) and a path that bends around them
+  (a curve through a waypoint) when the straight line crosses one.
 
 - **Ask whether `master` should be merged into `feat/outtake-test`, `movement-testing` or `shooting-test`** (old,
   October, maybe teammates'). Why: they still use A/B/X/Y and would fail the new Build check in a PR. Added 2026-11-22.
@@ -104,6 +82,12 @@
   two other Autos, not three.
 
 ## Done
+
+- 2026-11-30: **piece 11, back-wall shooting safety and go shoot**, tested on the new robot (all tests but 9, the
+  old Auto, replaced by the teammate's new Auto). Commit "Phase 1, piece 11: back-wall shooting safety, go shoot,
+  and the new robot set up". Closes these backlog items: the back-wall safety itself (2026-11-28), the back distance
+  sensor (left one in use, right one later, see "Later"), the new robot's measurements (tracked point at the plate
+  centre, pods, Pedro AutoTune twice, camera), and dropping a sensor after one slow read.
 
 - 2026-11-22: piece 9, PlayStation button names (Cross, Circle, Square, Triangle) in the code, Driver Hub text
   and docs, plus a Build check that refuses A/B/X/Y (commit "Phase 1, piece 9: PlayStation button names").

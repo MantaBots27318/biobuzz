@@ -43,13 +43,16 @@ public class MainTeleOp extends CommandOpMode {
     // Go shoot (hold LEFT_BUMPER on gamepad 1): the back edge ends this far off the wall of the half the robot is in
     public static double GO_SHOOT_BACK_GAP_IN = 12;
     public static long GO_SHOOT_TIMEOUT_MS = 5000;
-    // Closer than this to the spot, no path is built
-    public static double GO_SHOOT_SKIP_IN = 0.5;
+    // Closer than this to the spot (and turned less than GO_SHOOT_SKIP_DEG), no path is built: it only aims. A tiny
+    // path still starts at full power, which jolted the robot on every press at the spot (user, 2026-11-30)
+    public static double GO_SHOOT_SKIP_IN = 2;
+    public static double GO_SHOOT_SKIP_DEG = 5;
 
     private Robot robot;
     private GamepadEx operator;
     private Command goShoot;
     private boolean goShootReadyShown;
+    private boolean goShootBlocked;
     private final ElapsedTime shotTimer = new ElapsedTime();
     private boolean shotShown;
     private final AllianceChoice choice = new AllianceChoice();
@@ -86,7 +89,10 @@ public class MainTeleOp extends CommandOpMode {
 
         // Driver: while held, drive to the shoot spot of our half and aim. Letting go cancels it at once
         goShoot = new SequentialCommandGroup(
-                new InstantCommand(() -> goShootReadyShown = false),
+                new InstantCommand(() -> {
+                    goShootReadyShown = false;
+                    goShootBlocked = false;
+                }),
                 new DeferredCommand(this::pathToShootSpot, null),
                 new RunCommand(this::aimAtHive, robot.drivetrain));
         driver.getGamepadButton(GamepadKeys.Button.LEFT_BUMPER).whenHeld(goShoot);
@@ -137,8 +143,12 @@ public class MainTeleOp extends CommandOpMode {
         loopTimer.tick();
         telemetry.addData("Loop", "%.0f Hz", loopTimer.hz());
         telemetry.addData("Battery", "%.1f V", robot.battery.volts());
-        telemetry.addData("Pose", robot.drivetrain.pose());
-        telemetry.addData("Tags", robot.localizer.getStatus());
+        // The Pinpoint keeps counting between OpModes, so an unknown position would show the last run's numbers
+        telemetry.addData("Pose", robot.localizer.isPoseKnown() ? robot.drivetrain.pose().toString()
+                : "NOT KNOWN YET: no Auto just before and no tag seen (shows " + robot.drivetrain.pose() + ")");
+        // The localizer's status is the last thing that happened: after an unplug it would keep saying "corrected"
+        telemetry.addData("Tags", robot.vision.isConnected() ? robot.localizer.getStatus()
+                : "LIMELIGHT NOT CONNECTED (Pinpoint only)");
         telemetry.addData("Shot safety", isBypassHeld() ? "BYPASS (safety off, " + robot.shotSafety.line() + ")"
                 : robot.shotSafety.line());
         telemetry.addData("Sensors", robot.shotSafety.sensorsLine());
@@ -147,7 +157,10 @@ public class MainTeleOp extends CommandOpMode {
         telemetry.addData("Sensor read", "%.1f ms (worst %.1f)", robot.shotSafety.sensorReadMs(),
                 robot.shotSafety.worstSensorReadMs());
         if (shotShown && shotTimer.milliseconds() < SHOT_SHOWN_MS) telemetry.addLine("SHOT (placeholder)");
-        if (goShoot.isScheduled()) telemetry.addData("Go shoot", goShootReadyShown ? "aimed" : "driving or aiming");
+        if (goShoot.isScheduled()) {
+            telemetry.addData("Go shoot", goShootBlocked ? "POSITION NOT KNOWN: not driving, aiming only (let a tag in)"
+                    : goShootReadyShown ? "aimed" : "driving or aiming");
+        }
         telemetry.addData("Aim", "%s, error %.1f deg%s", robot.aim.getTargetName(), robot.aim.getErrorDeg(),
                 robot.aim.isAimed() ? " (aimed)" : "");
         telemetry.update();
@@ -181,6 +194,13 @@ public class MainTeleOp extends CommandOpMode {
 
     /** The shoot spot of the half the robot is in, as a path from where it is now. */
     private Command pathToShootSpot() {
+        // The Pinpoint keeps the last run's numbers until a tag (or an Auto) gives the position: never drive from
+        // them. It still aims with the camera, which needs no position
+        if (!robot.localizer.isPoseKnown()) {
+            goShootBlocked = true;
+            gamepad1.rumble(UNKNOWN_RUMBLE_MS);
+            return new InstantCommand();
+        }
         Pose here = robot.drivetrain.pose();
         if (here == null || Double.isNaN(here.x()) || Double.isNaN(here.y())) return new InstantCommand();
         // The spots are written for blue and turned for red; red's field is blue's rotated by 180 degrees
@@ -190,7 +210,11 @@ public class MainTeleOp extends CommandOpMode {
         Pose spot = blueY < WallSafetyLogic.FIELD_SIZE_IN / 2
                 ? p.of(TagMap.PIVOT_X_IN, backToCentre, 90)
                 : p.of(TagMap.PIVOT_X_IN, WallSafetyLogic.FIELD_SIZE_IN - backToCentre, 270);
-        if (Math.hypot(spot.x() - here.x(), spot.y() - here.y()) < GO_SHOOT_SKIP_IN) return new InstantCommand();
+        double distance = Math.hypot(spot.x() - here.x(), spot.y() - here.y());
+        double turnDeg = Math.abs(Math.toDegrees(Math.atan2(Math.sin(spot.heading() - here.heading()),
+                Math.cos(spot.heading() - here.heading()))));
+        if (distance < GO_SHOOT_SKIP_IN && turnDeg < GO_SHOOT_SKIP_DEG) return new InstantCommand();
+        // Full speed on every trip (user, 2026-11-30): Pedro brakes by itself, and short trips never reach top speed
         // holdEnd false: when cancelled or timed out the follower stops, then the sticks take over
         return new FollowPathCommand(robot.drivetrain.follower, line(here, spot).linear(here, spot), false)
                 .withTimeout(GO_SHOOT_TIMEOUT_MS);

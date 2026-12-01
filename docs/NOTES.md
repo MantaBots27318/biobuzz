@@ -192,3 +192,15 @@
   steady HIVE 0 to 8 s, "audience cell UP" every picture with no false MOVING (the lower cell's angle still
   flipped to 67 deg twice, now ignored); the tip was caught at once. No tags after a tip is normal: a tip turns
   the tags away from that side of the field (user), so the other state is seen from the other side.
+- 2026-11-30, piece 11 tests on the new robot: test 1 (position unknown) and test 2 (a tag sets the position) work,
+  once the heading is right (robot facing the blue wall at START on red, or SHARE pressed while facing it). With a
+  wrong start heading the safety showed a wrong "OK" (see PLAN, "Must do when combining").
+- 2026-11-30, piece 11 test 3 (straight, tape from the back of the plates): audience wall 8 in. -> "TOO CLOSE 8.2",
+  12 in. -> "OK 12.5"; red wall 8 in. -> "TOO CLOSE 8.3", 12 in. -> "OK 11.8". Within 0.5 in. of the tape. Trap seen:
+  the user pressed SHARE (reset heading) to drive while the robot was not facing away from the driver; the heading
+  went wrong and the safety with it, until SHARE was pressed again facing the right way.
+- 2026-11-30, piece 11 test 4 (slant about 30 deg, and a corner): "works well" (user).
+- 2026-11-30, piece 11 test 5 (backing fast toward the audience wall): refused at about 15 in. (user), so the 0.3 s look-ahead works and the Pinpoint speed is in the field frame, as assumed.
+- 2026-11-30, piece 11 tests 6 (bypass) and 7 (go shoot) work (user). Go shoot "powers through" at full speed, and pressing L1 again at the spot gives a jolt each time (a new, very short path started at full power). The user: "maybe a PID would be nice".
+- 2026-11-30, piece 11 tests 7 (go shoot, full speed, no jolt on re-press) and 8 (Limelight unplugged mid-TeleOp: still smooth, safety and go shoot work) pass (user). The Tags line kept the last "corrected" message after the unplug.
+- 2026-11-30, piece 11 tests 10 to 15 (left distance sensor: square, turned, obstacle, position unknown, unplugged, loop) all work (user). The Pose line still showed the old run's x and y with the position unknown: misleading (fixed the same day: "not known yet").

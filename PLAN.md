@@ -355,7 +355,9 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
    - Shoot again or park: a **fixed cut-off time** (one setting), not computed from step times.
    - FLOWER stop: a **placeholder** (the co-coder's red (47, 129), front toward the far wall); fixed on the final robot.
 
-11. **Back-wall shooting safety, and a "go shoot" button (being planned 2026-11-28).** Decisions 2026-11-28 (user):
+11. **Back-wall shooting safety, and a "go shoot" button (being planned 2026-11-28). Done 2026-11-30** (tested on
+   the new robot, user approved; test 9 skipped, the old Auto is replaced). Decisions made while building it are below
+   and in the "New robot", "Crunch time" and "HIVE tipping check" notes further down. Decisions 2026-11-28 (user):
    - **The catapult reaches 6 in. behind the back edge, plus 4 in. of safety gap = 10 in.** (the gap covers being
      pushed while shooting, and small position errors). Measured from the robot's BACK EDGE, not its centre; both back
      corners are checked against all four walls, so a slanted robot or a corner is covered.
@@ -453,8 +455,29 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
   "back on the wall" must add the padding depth (far-start Auto start y = 7.75 + padding). Depth: to measure.
   User, same day: not needed here; the new Auto gets a new start position and heading, done by a teammate.
 
+- **Go shoot smoothed (user, 2026-11-30, after test 7):** within 2 in. and 5 deg of the spot no path is built (it
+  only aims), which removes the jolt on every re-press. **Every trip at full speed** (user, same day: "too sluggish";
+  Pedro brakes by itself and short trips never reach top speed). Holding the spot at the end: later (backlog).
+
 ## Crunch time (2026-11-29, user)
 
+- **Competition build (planned 2026-11-29):** one branch with pieces 11, 12, 13, the catapult and the new Auto, after
+  the piece 11 tests. Dry run: about 10 small conflicts (MainTeleOp drive line, Robot, README, config file: keep
+  piece 11's, without the right sensor; docs); no button used twice. **The catapult** is on the teammate's
+  `shooting-test` branch (`subsystems/Shooting.java`, 2026-11-28; started 2026-11-01, 20 commits behind master); it
+  needs `restSwitchLeft` / `restSwitchRight` (digital) in the config file: the teammate copies piece 11's config file
+  and adds them himself (user). The new Auto: teammate, branch to ask.
+  **Must do when combining (found in piece 11 test 2, 2026-11-30):** the wall safety must say "position unknown"
+  while piece 13's "heading known" flag is false. In the test, the robot started on red facing the far side (not
+  away from the driver), the assumed heading was about 90 deg off, the tags then put x and y in the wrong place, and
+  the safety showed "OK, 34.1 in. (audience wall)" with the plates really 8 in. from it. Piece 11 alone only knows
+  "x and y known"; piece 13 sets the heading once from the D-pad or the tags.
+  Also when combining (2026-11-30): the Pinpoint keeps counting between OpModes while the robot is powered (Pedro
+  never resets its position at INIT), so with "position unknown" the TeleOp's Pose line shows the old run's x and y.
+  (1) Show "(not known yet)" on the Pose line while the position or heading is not known (done for the position
+  on piece 11, 2026-11-30: "NOT KNOWN YET"; the heading part comes with piece 13). (2) **Go shoot must refuse
+  to start** (rumble gamepad 1, Driver Hub line) while they are not known: today it would drive from a stale pose. (Done for the position on piece 11, 2026-11-30, user OK: no drive, long rumble on gamepad 1, it still aims with
+  the camera; the heading part comes with piece 13.)
 - **The next competition is this week.** Priority: what makes the robot score and not break (camera numbers, the
   catapult, one build with pieces 11, 12 and 13, the Auto on the new robot). Order chosen today: camera numbers first.
 
@@ -467,6 +490,9 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
 - Where to mount the Limelight (it must look up at the tags). Angle: start at 45º (see Decisions).
 
 ## Set aside
+
+- **Go shoot speed chosen from the trip's length (1.5 x distance, 15 to 50 in/s), set aside 2026-11-30.** Why: tried on
+  the robot, "too sluggish" (user); Pedro already brakes by itself and short trips never reach top speed.
 
 - **Wall angle from the two back sensors, checked against the Pinpoint heading (Driver Hub warning only), set aside
   2026-11-28.** Why: the user said "not now", to keep piece 11 smaller. It could spot a bad heading later.

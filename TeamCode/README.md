@@ -65,7 +65,7 @@ We drive with PlayStation controllers, so buttons go by their PlayStation names:
 | 1 (driver) | Right stick (X axis) | Rotation |
 | 1 (driver) | BACK | Reset the heading (robot facing away from the driver) |
 | 1 (driver) | Hold RIGHT_BUMPER | Turn by itself to face the up CELL of our HIVE (needs a tag in view; the right stick turns again on release) |
-| 1 (driver) | Hold LEFT_BUMPER (L1) | Go shoot: drives to the shoot spot of the half of the field the robot is in (back edge 12 in. off the wall, in line with our HIVE, facing it), then turns to aim if a tag is in view; one short rumble when aimed. Letting go stops it and the sticks drive again |
+| 1 (driver) | Hold LEFT_BUMPER (L1) | Go shoot: drives to the shoot spot of the half of the field the robot is in (back edge 12 in. off the wall, in line with our HIVE, facing it), then turns to aim if a tag is in view; one short rumble when aimed. Letting go stops it and the sticks drive again. With the position not known yet (no Auto before, no tag seen), it does not drive: long rumble, it only aims |
 | 1 (driver) | Square / Circle during init | Choose the blue / red alliance |
 | 2 (operator) | Hold Cross | Intake: collect |
 | 2 (operator) | Hold Circle | Intake: eject |
