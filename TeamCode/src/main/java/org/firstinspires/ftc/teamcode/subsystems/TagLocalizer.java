@@ -13,7 +13,8 @@ import java.util.List;
 import java.util.function.LongSupplier;
 
 /**
- * Nudges the Pinpoint's x and y toward what the AprilTags say. The heading is never changed. Each new picture
+ * Nudges the Pinpoint's x and y toward what the AprilTags say. The heading is never changed, except once when it is
+ * not known (TeleOp with no Auto and no D-pad choice): then several agreeing pictures set it. Each new picture
  * is compared with the Pinpoint's pose from the moment it was taken (the camera's delay), and the difference
  * is added to the current pose with a gain. Needs Vision and Hives to be updated first.
  *
@@ -24,7 +25,8 @@ public class TagLocalizer extends SubsystemBase {
     public static boolean ENABLED = true;
 
     // Where the camera sits relative to the robot's reference point (the Pinpoint's tracking point), in the robot's frame
-    public static double CAMERA_FORWARD_IN = 6;
+    // New robot (user, 2026-11-29): 6.5 in. ahead of the centre of the plates, on the centre line, facing forward
+    public static double CAMERA_FORWARD_IN = 6.5;
     public static double CAMERA_LEFT_IN = 0;
     // Which way the camera points compared with the robot's front: only used for the heading information
     public static double CAMERA_YAW_DEG = 0;
@@ -45,6 +47,13 @@ public class TagLocalizer extends SubsystemBase {
     // Added to the delay the Limelight reports, if it turns out to be short
     public static double EXTRA_LATENCY_MS = 0;
     public static long HISTORY_MS = 1000;
+    // Setting an unknown heading: this many pictures in a row whose headings agree within HEADING_AGREE_DEG
+    public static int HEADING_PICTURES = 3;
+    public static double HEADING_AGREE_DEG = 5;
+    // A heading told by a driver (SHARE, or the D-pad at INIT) is replaced by the tags' heading when they disagree by
+    // more than this (same agreeing pictures as above), once. The tags win: a wrong SHARE press made the wall safety
+    // show a wrong "OK" (2026-11-30); without the camera the driver's heading simply stays (user)
+    public static double DRIVER_HEADING_OVERRIDE_DEG = 20;
 
     // The TeleOp start spot, used when no Auto just ran: blue-side coordinates, turned for red like every pose
     public static boolean TELEOP_START_ENABLED = false;
@@ -56,12 +65,15 @@ public class TagLocalizer extends SubsystemBase {
     private final Vision vision;
     private final Hives hives;
     private final LocalizerLogic.SnapTracker snap = new LocalizerLogic.SnapTracker();
+    private final LocalizerLogic.HeadingTracker headingTracker = new LocalizerLogic.HeadingTracker();
     // Pinpoint poses with their times: {timeMs, x, y, heading}
     private final List<double[]> history = new ArrayList<>();
     private LongSupplier clockMs = () -> System.nanoTime() / 1_000_000L;
 
     private long lastFrame = -1;
     private boolean poseKnown = true;
+    private boolean driverHeadingToCheck;
+    private boolean headingKnown = true;
     private String status = "waiting for a picture";
     private int tagsUsed;
     private double measuredX, measuredY, lastErrorIn, lastGain, headingDisagreementDeg;
@@ -85,6 +97,38 @@ public class TagLocalizer extends SubsystemBase {
 
     public boolean isPoseKnown() {
         return poseKnown;
+    }
+
+    /**
+     * False when nobody knows which way the robot faces: the tags then set the heading (and the position) once.
+     * Setting it false also makes the position unknown, since the camera offset depends on the heading.
+     */
+    /**
+     * The heading was just told by a driver (SHARE, or the D-pad at INIT): known, but the tags still check it once
+     * and replace it if they clearly disagree (DRIVER_HEADING_OVERRIDE_DEG).
+     */
+    public void setHeadingFromDriver() {
+        setHeadingKnown(true);
+        driverHeadingToCheck = true;
+    }
+
+    public void setHeadingKnown(boolean known) {
+        driverHeadingToCheck = false;
+        headingKnown = known;
+        headingTracker.reset();
+        if (!known) setPoseKnown(false);
+    }
+
+    public boolean isHeadingKnown() {
+        return headingKnown;
+    }
+
+    /**
+     * True only when both x, y and the heading are known: with the heading unknown, the tags put x and y in the
+     * wrong place (piece 11 test 2, 2026-11-30: a wrong "OK" 26 in. off). Use this before trusting the pose.
+     */
+    public boolean isPoseTrusted() {
+        return poseKnown && headingKnown;
     }
 
     public boolean hasTeleOpStart() {
@@ -169,6 +213,12 @@ public class TagLocalizer extends SubsystemBase {
             return;
         }
 
+        if (!headingKnown) {
+            setHeadingFromTags(est);
+            return;
+        }
+        if (driverHeadingToCheck && !checkDriverHeading(est, at[3])) return;
+
         double[] robot = LocalizerLogic.robotFromCamera(est.camX, est.camY, at[3], CAMERA_FORWARD_IN, CAMERA_LEFT_IN);
         measuredX = robot[0];
         measuredY = robot[1];
@@ -212,6 +262,60 @@ public class TagLocalizer extends SubsystemBase {
             entry[1] += dx;
             entry[2] += dy;
         }
+    }
+
+    /**
+     * The heading is unknown, so the Pinpoint's heading means nothing: wait for agreeing pictures, then write the
+     * whole pose once from the tags (heading included). Written once only: writing on every picture broke the
+     * far-start park (2026-11-22).
+     */
+    /**
+     * Checks a driver's heading against agreeing tag pictures. Returns true when the normal correction can go on
+     * (heading confirmed); false while still waiting, or when the tags just replaced the heading (pose written).
+     * x and y are not corrected meanwhile: with a wrong heading the tags would put them in the wrong place.
+     */
+    private boolean checkDriverHeading(LocalizerLogic.Estimate est, double odometryHeadingRad) {
+        double tagHeadingDeg = est.headingDeg - CAMERA_YAW_DEG;
+        if (!headingTracker.update(tagHeadingDeg, HEADING_PICTURES, HEADING_AGREE_DEG)) {
+            status = String.format("checking the driver's heading: tags agree %d/%d", headingTracker.getCount(),
+                    HEADING_PICTURES);
+            return false;
+        }
+        double offDeg = Math.toDegrees(angleDiff(Math.toRadians(tagHeadingDeg), odometryHeadingRad));
+        driverHeadingToCheck = false;
+        headingTracker.reset();
+        if (Math.abs(offDeg) <= DRIVER_HEADING_OVERRIDE_DEG) return true;
+        double headingRad = Math.toRadians(tagHeadingDeg);
+        double[] robot = LocalizerLogic.robotFromCamera(est.camX, est.camY, headingRad, CAMERA_FORWARD_IN, CAMERA_LEFT_IN);
+        measuredX = robot[0];
+        measuredY = robot[1];
+        drivetrain.setPose(new Pose(robot[0], robot[1], headingRad));
+        history.clear();
+        poseKnown = true;
+        snap.reset();
+        lastGain = 1;
+        status = String.format("heading corrected by the tags: the driver's was %.0f deg off", Math.abs(offDeg));
+        return false;
+    }
+
+    private void setHeadingFromTags(LocalizerLogic.Estimate est) {
+        double headingDeg = est.headingDeg - CAMERA_YAW_DEG;
+        if (!headingTracker.update(headingDeg, HEADING_PICTURES, HEADING_AGREE_DEG)) {
+            status = String.format("heading unknown: tags agree %d/%d", headingTracker.getCount(), HEADING_PICTURES);
+            return;
+        }
+        double headingRad = Math.toRadians(headingDeg);
+        double[] robot = LocalizerLogic.robotFromCamera(est.camX, est.camY, headingRad, CAMERA_FORWARD_IN, CAMERA_LEFT_IN);
+        measuredX = robot[0];
+        measuredY = robot[1];
+        drivetrain.setPose(new Pose(robot[0], robot[1], headingRad));
+        // The stored poses had the wrong heading: start the history again from the new pose
+        history.clear();
+        headingKnown = true;
+        poseKnown = true;
+        snap.reset();
+        lastGain = 1;
+        status = String.format("heading set from tags (%.0f deg) using %d tag(s)", headingDeg, est.used);
     }
 
     /** The Pinpoint's pose at a time (milliseconds on the same clock), by a straight line between samples. */

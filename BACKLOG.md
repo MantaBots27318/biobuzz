@@ -2,18 +2,60 @@
 
 ## To do at the robot (nothing here has run on the robot yet unless it says so)
 
+- **Go shoot is rough (user, 2026-11-30, "maybe a PID would be nice, just maybe").** It drives at full speed and,
+  pressed again at the spot, jolts each time. Cause: every press builds a new Pedro path from where the robot is;
+  near the spot that path is tiny but still starts at full power; the "skip" distance is only 0.5 in. Ideas: skip
+  the path within about 2 in. and 5 deg of the spot (only aim); a go-shoot speed limit (a setting); hold the spot
+  at the end (Pedro's hold) so a push does not move it.
+- **SHARE (reset heading) pressed at the wrong moment breaks the wall safety and go shoot (found 2026-11-30).** Why:
+  SHARE tells the robot "I face away from the driver"; pressed while facing elsewhere, the heading is wrong, then the
+  tags put x and y in the wrong place and the safety can show a wrong OK (the user did it in test 3 to drive).
+  Ideas for the combined build: once the tags have set the heading (piece 13), check a SHARE press against what the
+  tags say and refuse it (rumble) if they disagree by a lot; or after SHARE, mark the position unknown until a tag
+  confirms. With piece 13's robot-centric mode, drivers may not need SHARE as much.
+  **Decided 2026-11-30 (user): no code change, train the drivers** (see PLAN.md, Set aside).
+- **Check the far-start Auto's blue start pose (found 2026-11-29).** The code's blue start is (82.125, 7.75, 90):
+  back on the audience wall, blue half, left side 2 in. from the centre line (the red far start turned 180 deg).
+  The user, about that spot: "we never start there". If the team's real blue start is elsewhere, the Auto's poses
+  are wrong for blue. Ask where the robot really starts on each alliance before testing the Auto (piece 11 test 9).
+  **Closed the same day:** the user does start there ("I lied"), and the team now has a new Auto, so the far-start
+  Auto's start is not a worry. To ask: where the new Auto lives (branch, who wrote it) before the competition build.
+- **Far-start Auto speed limits are from the old robot (found 2026-11-29).** `MAX_SPEED_IN_PER_S` 40 was "about 60%
+  of the top speed" (68.7 in/s); the new robot's top speed is 49.2, so 40 is now about 80%, and `PARK_SPEED_IN_PER_S`
+  50 is above the top speed (no limit in practice). Why it matters: the 40 was chosen so the odometry pods do not
+  lift on hard direction changes. Decide new values when the Auto is tested on the new robot (test 9 of piece 11).
+  Update 2026-11-29: after the second Foresight run the top speed is 69.7 in/s (old robot 68.7), so 40 is about 57%
+  again, as on the old robot, and the park's 50 is a real limit again. Still to confirm in the Auto test.
 - **Measure the TeleOp start spot** and set `TELEOP_START_ENABLED`, `TELEOP_START_X_IN`, `TELEOP_START_Y_IN` and
   `TELEOP_START_HEADING_DEG` in `TagLocalizer`'s settings (they are placeholders, option off). Added 2026-11-08.
-- **On the final robot:** measure the Limelight's camera offsets from the robot's reference point (now 6 in. forward,
+- **On the final robot:** (2026-11-29: the camera mount is measured and checked, 6.5 / 0 / 12.5 in. / 37 deg; still
+  open: the aim gains in `HiveAim`) measure the Limelight's camera offsets from the robot's reference point (now 6 in. forward,
   0 left in `TagLocalizer`) and its real tilt and height and set `Hives.CAMERA_TILT_DEG` and
   `Hives.CAMERA_HEIGHT_IN` (now 35 deg and 14 in. on the test setup; 35 confirmed by the user 2026-11-22, the 28 of
   2026-11-08 is older). The 6 / 0 offsets were measured 2026-11-14 from the Pinpoint's tracked point BEFORE the pod
   offsets changed (2026-11-15 and 11-21; the tracked point is now 12 in. behind the front edge, middle sideways), so
   they are out of date even on the test robot and may explain part of the tag position error (phase 1 review); tune the aim in `HiveAim` (turn strength,
   maximum and minimum power, tolerance, launcher offset). Added 2026-11-08.
+  2026-11-28 (user): the tilt was measured **from the horizontal**, as the code wants (0 = camera looking level,
+  positive = looking up), so 35 stays. When measuring on the final robot, measure from the horizontal again (from a
+  vertical line, the code value would be 90 minus the angle).
+- **Test piece 13, TeleOp drive modes and start heading** (branch `feat/drive-modes`, built 2026-11-28, compiles, never
+  run; the robot is still being built). Full install from the branch, restart the app first so no Auto pose is kept.
+  The steps are in briefs/phase1-piece13.md ("How the user tests it"): D-pad start (robot facing your left, D-pad
+  Left, stick forward = away from you); Triangle toggle; no D-pad: robot-centric until a settled HIVE's tags set the
+  heading ("Heading: from the tags"), then field-centric by itself; both alliances; after the far-start Auto; SHARE.
+  `RED_DRIVER_FORWARD_DEG` is still unmeasured, so check forward is really away from the drivers. Added 2026-11-28.
 - **Fill in the Limelight's USB port** in the "Wiring" table of TeamCode/README.md (still `?`). Added 2026-11-01.
 - **On the final robot: retune the far-start Auto** (start pose, tracked point, pod offsets, speed limits, park
   spot, aim gains) and decide whether the tag position fix can be switched back on. Added 2026-11-22.
+- **Measure the Auto's loop time with the tag correction on.** Re-run "A. Auto: far start" with
+  `TagLocalizer.ENABLED` on (and `USE_TAG_POSITION_FIX` on) and check `loop_ms` in the log. Why: no Auto log has it
+  since the 2026-11-22 fix (software x/y shift instead of writing to the Pinpoint): the 5 Auto runs after the fix
+  (2026-11-22 from 14:33) all had the correction off (`loc_status` "waiting for a picture" on every row). The
+  "8 ms standing, 14 ms driving" in CLAUDE.md comes from Loop Check, not from the Auto with the correction running.
+  Found 2026-11-27 while making portfolio graphs from the 48 logs pulled from the robot.
+  In the same run, compare the gap between the tag position and the odometry with the old numbers in docs/NOTES.md
+  (0.2 in. stopped, 1.2 in. moving, measured before the fix, so the true gap may be bigger).
 
 ## From the phase 1 review, 2026-11-22 (could improve; see docs/reviews/phase-1.md)
 - Tag fix: one switch for TeleOp and Auto (TeleOp still has it on with the taped camera, the Auto has it off).
@@ -27,10 +69,35 @@
 
 ## Later
 
+- **Add the right distance sensor back (user, 2026-11-29: crunch time, later).** The hub could not talk to it on the
+  Control Hub's I2C bus 2 ("Error communicating", 240 ms per read). First: restart with it plugged in, check the
+  socket label, swap cables with the left one. Then put its line back in `res/xml/biobuzz_robot.xml` (the comment
+  there has it). With both sensors, the sensors can also allow a shot when the position is unknown.
+
+- **Go shoot: steer around fixed field obstacles (the HIVE feet) (user, 2026-11-30), if there is time.** Why: Pedro
+  drives a straight line to the spot, and sometimes that line goes through a HIVE foot. Not urgent: L1 is mostly
+  used close to the spot. Idea: a list of fixed obstacles (they never move) and a path that bends around them
+  (a curve through a waypoint) when the straight line crosses one.
+- **Merge `MainTeleOp.java` by hand (2026-11-28).** Piece 12 (`feat/flower-intake`, Square = FLOWER servo, stow at
+  INIT, "Flower intake" telemetry line) and piece 13 (`feat/drive-modes`, drive modes and start heading) both change
+  it. When the branches are combined, keep both sets of changes. Piece 11 (`feat/shot-safety`) changes it too.
+
 - **Ask whether `master` should be merged into `feat/outtake-test`, `movement-testing` or `shooting-test`** (old,
   October, maybe teammates'). Why: they still use A/B/X/Y and would fail the new Build check in a PR. Added 2026-11-22.
 
+- **Far-start Auto (Auto 1) is not finished (user, 2026-11-22):** if we shoot early enough, go get more balls from
+  the FLOWER, then either shoot again and PARK if there is time, or PARK with the balls loaded for TELEOP. This is
+  the FLOWER pickup and second shot of the original brief (taken out 2026-11-21 to get the park right). Needs a
+  "how much time is left?" choice. Then the user's Autos 2 and 3 (docs/AUTO-PLANNING-NOTES.md). The user has
+  two other Autos, not three.
+
 ## Done
+
+- 2026-11-30: **piece 11, back-wall shooting safety and go shoot**, tested on the new robot (all tests but 9, the
+  old Auto, replaced by the teammate's new Auto). Commit "Phase 1, piece 11: back-wall shooting safety, go shoot,
+  and the new robot set up". Closes these backlog items: the back-wall safety itself (2026-11-28), the back distance
+  sensor (left one in use, right one later, see "Later"), the new robot's measurements (tracked point at the plate
+  centre, pods, Pedro AutoTune twice, camera), and dropping a sensor after one slow read.
 
 - 2026-11-22: piece 9, PlayStation button names (Cross, Circle, Square, Triangle) in the code, Driver Hub text
   and docs, plus a Build check that refuses A/B/X/Y (commit "Phase 1, piece 9: PlayStation button names").

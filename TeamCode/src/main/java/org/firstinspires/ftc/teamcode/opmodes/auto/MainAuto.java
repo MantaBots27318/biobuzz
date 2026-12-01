@@ -45,6 +45,7 @@ public class MainAuto extends CommandOpMode {
         telemetry = TelemetryUtil.withPanels(telemetry);
         reset();
         robot = new Robot(hardwareMap);
+        robot.flower.stow();
     }
 
     @Override

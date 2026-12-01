@@ -24,6 +24,7 @@ import com.seattlesolvers.solverslib.command.WaitUntilCommand;
 import com.seattlesolvers.solverslib.pedroCommand.FollowPathCommand;
 
 import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
+import org.firstinspires.ftc.teamcode.subsystems.FlowerIntake;
 import org.firstinspires.ftc.teamcode.subsystems.HiveAim;
 import org.firstinspires.ftc.teamcode.subsystems.Hives;
 import org.firstinspires.ftc.teamcode.subsystems.TagLocalizer;
@@ -59,8 +60,12 @@ public class FarStartAuto extends CommandOpMode {
      */
     public static double PARK_START_BY_S = 26;
     public static double AUTO_END_S = 29.5;
-    /** How far the robot leaves the wall before it waits and shoots (from the start). Tags must stay in view. */
-    public static double SHOOT_DISTANCE_IN = 8;
+    /**
+     * How far the robot leaves the wall before it waits and shoots (from the start). Tags must stay in view. The back
+     * edge ends 12 in. off the wall (the start is the back edge on the wall, plus this): the catapult swings 6 in.
+     * behind the robot, and 12 in. keeps 2 in. over the TeleOp safety limit (10 in.).
+     */
+    public static double SHOOT_DISTANCE_IN = 12;
     public static boolean USE_TAG_POSITION_FIX = false;
     // Both true in a match. For tests only: USE_CAMERA false = no Limelight and no aim, a plain wait; USE_AIM false =
     // the Limelight runs (HIVE watching, log) but the aim step is a plain wait
@@ -78,19 +83,19 @@ public class FarStartAuto extends CommandOpMode {
      * Park so that the robot's front edge ends PARK_EDGE_GAP_IN from the wall: the LOADING ZONE is 14.75 in. deep and
      * only part of the robot has to be inside it. Centre distance from the wall = edge gap + ROBOT_HALF_LENGTH_IN.
      * ROBOT_HALF_LENGTH_IN is from the Pinpoint's tracked point to the front edge.
-     * 2026-11-21: the tracked point is about 3.4 in. behind the robot's middle, so the front edge is 8.5 + 3.4 = 12 in.
-     * ahead of it. Checked 2026-11-21 with the camera off: the Pinpoint's end position matched the real one to 1 to 2 in.
-     * Re-measure it after any change to the Pinpoint offsets or the robot.
+     * New robot (2026-11-28): the tracked point is the centre of the parallel plates (15.5 in. long, 7.75 to the
+     * front of the plates) and the intake sticks out about 1 in. past them (user), so 8.75 in. to the front edge.
+     * Re-measure after any change.
      */
     public static double PARK_EDGE_GAP_IN = 3.5;
     /**
      * The real LOADING ZONE (measured with a tape 2026-11-21, blue coordinates): 14.75 in. deep, 24 in. wide, from
-     * y = 22.5 to 46.5. The robot (16.5 in. wide when facing the wall) parks at the far side of it: its side
-     * PARK_SIDE_GAP_IN inside the tape nearest the far wall, so its middle is at 22.5 + gap + 8.25.
+     * y = 22.5 to 46.5. The robot (plates 16.25 in. wide) parks at the far side of it: its side
+     * PARK_SIDE_GAP_IN inside the tape nearest the far wall, so its middle is at 22.5 + gap + 8.125.
      */
     public static double ZONE_FAR_EDGE_Y_IN = 22.5;
     public static double PARK_SIDE_GAP_IN = 1.5;
-    public static double ROBOT_HALF_WIDTH_IN = 8.25;
+    public static double ROBOT_HALF_WIDTH_IN = 8.125;
     // Only drive again if the last park drive stopped this far short (Pedro once ended a path a third of the way).
     // Small values make the robot push again into the wall when the Pinpoint thinks it is not there yet
     public static double PARK_TOLERANCE_IN = 6;
@@ -100,7 +105,7 @@ public class FarStartAuto extends CommandOpMode {
     public static double PARK_SPEED_IN_PER_S = 50;
     // A park takes about 3 s: a short limit stops the robot pushing on the wall if it arrives early
     public static long PARK_TIMEOUT_MS = 4000;
-    public static double ROBOT_HALF_LENGTH_IN = 12;
+    public static double ROBOT_HALF_LENGTH_IN = 8.75;
     /** Placeholder for the real shooter. */
     public static long SHOOT_TIME_MS = 1500;
     /** Rows written to the log per second at most (0.04 s apart = 25 per second). */
@@ -108,14 +113,16 @@ public class FarStartAuto extends CommandOpMode {
 
     // Blue-side poses (inches, degrees): the co-coder's red route rotated by 180 degrees about (72, 72).
     // The shoot spot is SHOOT_DISTANCE_IN straight ahead of the start (it replaces the co-coder's (60, 106)).
-    // Measured 2026-11-21: robot 16.5 x 17 in., back against the far wall, left edge 2 in. from the centre line.
-    // The Pinpoint's tracked point is about 3.4 in. BEHIND the robot's middle (Path Check, Triangle), so it is 5.1 in. from the back edge
-    private static final double[] START = {82.25, 5.1, 90};
+    // New robot (2026-11-28): plates 15.5 x 16.25 in., tracked point at their centre, nothing sticks out behind the
+    // plates (user). Back of the plates against the wall, left side 2 in. from the centre line (kept from the old
+    // robot's start, to check): x = 72 + 2 + 8.125, y = 7.75
+    private static final double[] START = {82.125, 7.75, 90};
     // Park spot: blue x is 144 minus the centre distance from the wall, computed in preRun()
     private static final double[] PARK = {0, 0, 0};
 
     // Only what this Auto needs (shoot and intake are placeholders), so the configuration needs no intake
     private Drivetrain drivetrain;
+    private FlowerIntake flower;
     private Vision vision;
     private Hives hives;
     private HiveAim aim;
@@ -141,6 +148,9 @@ public class FarStartAuto extends CommandOpMode {
         hives = new Hives(vision);
         aim = new HiveAim(vision, hives);
         localizer = new TagLocalizer(drivetrain, vision, hives);
+        // Servos go to their start position during INIT
+        flower = new FlowerIntake(hardwareMap);
+        flower.stow();
         // Vision first, then Hives, then the others: each reads the one before it
         // The position correction stays off until the camera is mounted for real: with the taped Limelight it moved
         // the Pinpoint 5 in. wrong in y (2026-11-21) and the park ended past the zone

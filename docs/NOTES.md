@@ -121,8 +121,92 @@
 - Never write a full pose to the Pinpoint while driving: the heading (and x, y) written was read earlier in the loop,
   so each write erased a bit of the motion, and I2C writes are slow. Shift x and y in software instead.
 - The Limelight 3A made about 50 pictures a second on our AprilTag pipeline.
+- 2026-11-27 (portfolio graphs, 48 logs pulled from the robot): the Loop Check log from before its fix
+  (`loopcheck-1795375190319.csv`, 2026-11-22 14:19) has inflated totals (about 27 ms driving), because that first
+  version ran everything twice (`commands_ms` about equal to `pedro_ms`). Its camera on vs off comparison is still
+  valid (26.8 vs 26.7 ms driving, `camera_ms` 0.1), but never quote its totals as "the loop before the fix".
+- 2026-11-27, same logs: over 19 far-start runs with the tag correction on, the gap between the tag position and
+  the odometry was 0.2 in. (median) with the robot stopped and 1.2 in. while moving (90% of rows within 0.8 in. and
+  3.5 in.). These runs are probably from before the 2026-11-22 fix, when the correction wrote a full pose to the
+  Pinpoint at every camera picture: that pulled the odometry toward the tags, so the true gap may be bigger than
+  these numbers. The stopped vs moving difference (0.2 vs 1.2 in.) still holds, since both were measured the same
+  way. No Auto log yet has the loop time with the correction on after the fix (see BACKLOG).
 
 ## 2026-11-22: phase 1 review (piece 8)
 - Limit an Auto by the match clock (seconds since START), not by adding up time limits: added-up limits broke the
   30 s rule as soon as one wait changed. A late park at full speed works well (user).
 - A value changed in the code during testing (camera tilt 28 -> 35) must be written in the notes the same day.
+
+## 2026-11-25: Sloth crash on the Control Hub ("Fatal class locating error")
+- Every INIT showed a red "Fatal class locating error occurred while running Sloth" and the OpMode crashed. The cause
+  was two files in the hub's `/sdcard/FIRST/ExternalLibraries/`: Sloth tries to load every file there as code and
+  crashes on anything it cannot load. First a broken 55-byte temp file (`e21a29e0-….mtpmgr.tmp`), probably left by a
+  file copy over USB that was cut off; then an old EasyOpenCV library (`EasyOpenCV_v1_5_2_OBJ_bundle.aar` and its
+  folder), copied there by hand in 2022 for OnBotJava. Our code does not use it (we use the Limelight).
+- Fixed by connecting the hub to the Mac by USB cable and deleting both with adb; the folder is now empty and INIT
+  no longer crashes. Removing Sloth's code and reinstalling did not help, and nothing on the hub was out of date
+  (Control Hub OS 1.1.6, firmware 1.8.2).
+- If the error comes back, look in `/sdcard/FIRST/ExternalLibraries/` first: it should stay empty.
+
+- 2026-11-28: the REV 2m Distance Sensor (laser time-of-flight) reads the clear field wall fine (user, "Distance
+  Sensor Test" at HQ). The worry that clear walls or changing light would fool it did not show up. The team plans
+  one on each side of the robot, not used in the code for now.
+- 2026-11-28: one REV 2m read took about 30 ms when asked on every loop ("Distance Sensor Test", HQ): too slow for
+  an 8 to 14 ms loop. Likely cause: the read waits for a fresh measurement (one every about 33 ms). Being tested with
+  the test's "read every" switch (Triangle).
+- 2026-11-28, the two back sensors (`distanceLeft`, `distanceRight`), logs in the pulled `biobuzz/distance-*.csv`:
+  asked every loop, the first read waits for a fresh measurement (22 ms) and the second takes 6.6 ms, loop about
+  32 ms. Asked every 40, 50, 70 or 100 ms: 5.7 ms per read whatever the setting, loop about 6.7 ms in the test.
+  So the wait is gone when asked less often, but one read always costs about 5.7 ms. "Nothing within 2 m" is
+  reported as exactly 322.4 in. (8190 mm); the long blind runs were the sensors pointing at open space (user).
+  Both sensors sometimes read 0.0 in.: treat as a bad value (too close or touching), never as "safe".
+- 2026-11-29, new robot, AutoTune day: the forward odometry pod was unplugged during the first Pinpoint Tuner run
+  (its offsets were meaningless). The Foresight Tuner stops only when the Pinpoint's x passes the distance, so a pod
+  that is unplugged or in the wrong socket (X/Y swapped) makes it drive forever; the tuner's direction steps cannot
+  notice swapped sockets. A. TeleOp could not strafe: a missing thrust bearing (user). TeleOp driving uses no
+  motor encoders and no pod feedback, only the Pinpoint heading.
+- 2026-11-29, "Pinpoint Check": the X and Y pod cables were in each other's sockets (that is why the Foresight
+  Tuner never stopped). After swapping them back, pushing left counted backward, so `yPodDirection` is REVERSED
+  (the Pinpoint Tuner's FORWARD was found with the pods swapped). The turn was right.
+- 2026-11-29, "Path Check" logs (`biobuzz/pathcheck-1795981618864.csv` and `-1795981664676.csv`), 36 in. ahead:
+  - With the 40 in/s limit: full power to 31 in., brakes, stops at 36.0 in. by the Pinpoint (held 35.97 to 36.55).
+    Clean, and the tape agreed (user: "it was good"). Peak speed 45.6 in/s (the limit is not a hard cap).
+  - With no limit: reaches 66.5 in/s, although the Foresight Tuner measured the top speed as 49.2. Brakes at 26 in.,
+    goes back to full power at 28.7 in. (the stutter), brakes again, was arriving at about 36 when a second move
+    ("auto replay", D-pad up, pressed by accident: user) started and added 8 in. (end 43 in.). So the overshoot in that run is the second move;
+    the stutter is the controller. Likely cause: the tuner's top speed is too low (its run was too short to reach
+    full speed), so Foresight's braking guesses are off above about 49 in/s.
+- 2026-11-29, Path Check after the second Foresight run (`biobuzz/pathcheck-1795983678127.csv` limited,
+  `-1795983762410.csv` no limit), 36 in. ahead: limited, top 41.6 in/s, one braking from 31 in., settles at 36.26;
+  no limit, top 65.9 in/s, one braking from 23 in. (no going back to full power), peak 37.13, settles at 36.36.
+  **Pedro is tuned on the new robot**; go shoot needs no speed limit of its own. Path Check holds the end of a move,
+  so the robot fights being pushed back to the start (the user had to run the two moves in two runs).
+- 2026-11-29, Hive State Test log (`biobuzz/hivestate-1795985715039.csv`, red HIVE, new camera 37 deg / 12.5 in.):
+  **heights are right and steady**: up cell 38.4 in. above the camera (= 50.9 in., expected about 49.7), down cell
+  23.7 (= 36.2, expected 35.9), so the tilt and height are right. The MOVING flicker came from the **tag angle of the
+  lower cell, which had only 2 tags in view**: it jumps between about 32 deg (right) and about 67 or 103 deg (the
+  well-known flip of a small tag's 3D angle), outside 30 +/- 20 in 40% of the pictures while nothing moved. The up
+  cell (4 tags) never left the range. The real tip at about 25 s showed in both cells (angles 2 to 15 deg, heights
+  closing in) and was caught.
+- 2026-11-29, Hive State Test with the "upper cell's angle only" rule (`biobuzz/hivestate-1795986041252.csv`):
+  steady HIVE 0 to 8 s, "audience cell UP" every picture with no false MOVING (the lower cell's angle still
+  flipped to 67 deg twice, now ignored); the tip was caught at once. No tags after a tip is normal: a tip turns
+  the tags away from that side of the field (user), so the other state is seen from the other side.
+- 2026-11-30, piece 11 tests on the new robot: test 1 (position unknown) and test 2 (a tag sets the position) work,
+  once the heading is right (robot facing the blue wall at START on red, or SHARE pressed while facing it). With a
+  wrong start heading the safety showed a wrong "OK" (see PLAN, "Must do when combining").
+- 2026-11-30, piece 11 test 3 (straight, tape from the back of the plates): audience wall 8 in. -> "TOO CLOSE 8.2",
+  12 in. -> "OK 12.5"; red wall 8 in. -> "TOO CLOSE 8.3", 12 in. -> "OK 11.8". Within 0.5 in. of the tape. Trap seen:
+  the user pressed SHARE (reset heading) to drive while the robot was not facing away from the driver; the heading
+  went wrong and the safety with it, until SHARE was pressed again facing the right way.
+- 2026-11-30, piece 11 test 4 (slant about 30 deg, and a corner): "works well" (user).
+- 2026-11-30, piece 11 test 5 (backing fast toward the audience wall): refused at about 15 in. (user), so the 0.3 s look-ahead works and the Pinpoint speed is in the field frame, as assumed.
+- 2026-11-30, piece 11 tests 6 (bypass) and 7 (go shoot) work (user). Go shoot "powers through" at full speed, and pressing L1 again at the spot gives a jolt each time (a new, very short path started at full power). The user: "maybe a PID would be nice".
+- 2026-11-30, piece 11 tests 7 (go shoot, full speed, no jolt on re-press) and 8 (Limelight unplugged mid-TeleOp: still smooth, safety and go shoot work) pass (user). The Tags line kept the last "corrected" message after the unplug.
+- 2026-11-30, piece 11 tests 10 to 15 (left distance sensor: square, turned, obstacle, position unknown, unplugged, loop) all work (user). The Pose line still showed the old run's x and y with the position unknown: misleading (fixed the same day: "not known yet").
+## 2026-11-28: FLOWER intake servo (piece 12)
+- Start a new servo's positions at the middle (0.5), not 0.0 or 1.0: a far value can swing it hard and break
+  something. Tune from 0.5 in small steps in Panels (user). Tuned: stowed 0.52, FLOWER 0.39.
+- Servos may go to their start position during INIT (user); only driving and motors wait for START.
+- The robot config XML lives in the repo now (`res/xml/biobuzz_robot.xml`): a change needs a full install, then
+  choosing "biobuzz_robot" on the Driver Hub. Keep it and the README "Wiring" table in step.

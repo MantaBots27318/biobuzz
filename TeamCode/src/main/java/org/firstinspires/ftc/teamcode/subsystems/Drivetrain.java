@@ -4,6 +4,7 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
+import com.pedropathing.math.Velocity;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 
@@ -51,9 +52,22 @@ public class Drivetrain extends SubsystemBase {
                 forward, lateral, turn, follower.pose().heading(), -driverForward()));
     }
 
+    /** Robot-centric driving: pushing the stick forward moves the robot toward its own front. */
+    public void driveRobotCentric(double forward, double lateral, double turn) {
+        follower.manual(forward, lateral, turn);
+    }
+
     /** Use when the robot faces away from the driver: resets the heading without changing x and y. */
     public void resetHeading() {
-        follower.setHeading(driverForward());
+        setHeadingFromDriver(0);
+    }
+
+    /**
+     * Sets the heading from which way the robot faces, seen by the driver: 0 = away from the driver, 90 = the
+     * driver's left, 180 = toward the driver, -90 = the driver's right. Needs the alliance to be set first.
+     */
+    public void setHeadingFromDriver(double offsetDeg) {
+        follower.setHeading(driverForward() + Math.toRadians(offsetDeg));
     }
 
     public void setPose(Pose pose) {
@@ -62,6 +76,11 @@ public class Drivetrain extends SubsystemBase {
 
     public Pose pose() {
         return follower.pose();
+    }
+
+    /** Field-frame speed: vx, vy in in/s and omega in rad/s (the Pinpoint's, so the camera does not matter). */
+    public Velocity velocity() {
+        return follower.velocity();
     }
 
     /**

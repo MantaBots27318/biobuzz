@@ -66,6 +66,14 @@ Source: [TeamCode/docs/manual/](TeamCode/docs/manual/) (on `master` once PR #7 i
   **Done 2026-11-22 as piece 9** (brief: briefs/phase1-piece9.md): the check is `scripts/check-button-names.sh`, run
   first in the Build workflow. BACK is noted as the PS SHARE button. The old branches (`feat/outtake-test`,
   `movement-testing`, `shooting-test`) were not touched: ask the user before merging `master` into any of them.
+- **2026-11-28, FLOWER intake (piece 12):** the `flowerIntake` servo has two positions, `STOWED_POS` and
+  `FLOWER_POS`; each press of Square (gamepad 2) switches to the other one, on press. The intake motor is not part of
+  it, and the intake buttons stay hold-to-run (Cross forward, Circle backward, release stops). Auto: `stow()` /
+  `toFlower()` are ready, used with piece 10.
+  Servo on Control Hub port 5; the robot config is now in the repo (`TeamCode/src/main/res/xml/biobuzz_robot.xml`,
+  activate "biobuzz_robot" on the Driver Hub after a full install). **Done 2026-11-28**, tested on the robot:
+  `STOWED_POS` 0.52, `FLOWER_POS` 0.39. **Servos go to their start position during INIT** (user: "that's the point of
+  INIT"); the old "nothing moves in init" note in CLAUDE.md is for driving and motors.
 
 ## Idea to confirm: telling when a HIVE has finished tipping
 
@@ -270,6 +278,18 @@ robot. Margin and "how long is stable" are settings to tune in Panels.
 - **2026-11-08 (user): the TeleOp can start from a set position, as an option** (`TELEOP_START_ENABLED`, with x, y
   and heading in blue-side coordinates, turned for red). Order at START: the Auto's pose, else the set spot if
   enabled, else the first good tag reading sets the position. More accurate than waiting for a tag.
+- **2026-11-28 (user): the TeleOp needs both field-centric and robot-centric driving.** Field-centric forward =
+  away from our drivers: blue forward = toward the red wall, red forward = toward the blue wall (the code already
+  does this: `RED_DRIVER_FORWARD_DEG` 0, blue +180). **The robot will never start facing away from the driver**, so
+  the old "no Auto" start (`resetHeading()` assumes it does) is wrong and the start heading must come from
+  somewhere else (piece 13).
+- **2026-11-28 (user): start heading with no Auto = tags, with a D-pad fallback.** The first good tag reading sets the
+  heading (the camera already works it out). Before that, the driver can tell it at INIT with the D-pad, **from the
+  driver's view**: Up = the robot faces away from me, Down = faces me, Left = faces my left, Right = faces my right.
+  **If neither has given the heading, the robot drives robot-centric**, and field-centric turns on by itself once
+  the heading is known.
+- **2026-11-28 (user): switching drive mode = press to toggle**, one button on gamepad 1 (Triangle, free),
+  field-centric wanted at start, the Driver Hub shows the mode.
 - **2026-11-08: the Pinpoint+Limelight pairing idea is covered by the gates** (height, agreement with the
   Pinpoint, snap logic); no separate quadrant check for now.
 
@@ -347,12 +367,173 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
    **Done 2026-11-22** (test robot): normal park and late park both "work very well", the late park "really good" (user).
    Phase 1 is complete.
 
+10. **Auto 1, part 2 (added 2026-11-22, user: "the Auto we just finished is not actually done").** After the first
+   shot: FLOWER pickup, then shoot again or park with the balls loaded. Decisions 2026-11-22 (user):
+   - **It takes 8 POLLEN to tip the HIVE**, so our first 4 do not tip it: the target cell is still up for the second
+     load, which tips it. (Corrects the 2026-11-14 notes, which said our 4 tip it.)
+   - Second shot: drive back to the shoot spot, **aim with the camera, no waiting** for the cell, then shoot.
+   - Shoot again or park: a **fixed cut-off time** (one setting), not computed from step times.
+   - FLOWER stop: a **placeholder** (the co-coder's red (47, 129), front toward the far wall); fixed on the final robot.
+
+11. **Back-wall shooting safety, and a "go shoot" button (being planned 2026-11-28). Done 2026-11-30** (tested on
+   the new robot, user approved; test 9 skipped, the old Auto is replaced). Decisions made while building it are below
+   and in the "New robot", "Crunch time" and "HIVE tipping check" notes further down. Decisions 2026-11-28 (user):
+   - **The catapult reaches 6 in. behind the back edge, plus 4 in. of safety gap = 10 in.** (the gap covers being
+     pushed while shooting, and small position errors). Measured from the robot's BACK EDGE, not its centre; both back
+     corners are checked against all four walls, so a slanted robot or a corner is covered.
+   - **Too close: rumble and no shot.** The operator has to move away and press again (no "fire when safe", no robot
+     backing off by itself).
+   - **Gamepads:** gamepad 1 (driver) = chassis, aim, and the new "go shoot" button; gamepad 2 (operator) = intake,
+     outtake, FLOWER intake, transfer, shoot and the rest.
+   - **New: a "go shoot" button for the driver**, besides the aim button: the robot drives by itself to a spot in
+     front of the HIVE with its back edge 10 in. from the wall (then 12 in., see below), and aims.
+   - **The "go shoot" spot and the Auto's shoot spot put the back edge 12 in. from the wall** (2 in. beyond the
+     limit, so normal position wobble never makes the safety refuse a shot there). One setting.
+   - **"Go shoot" goes to one fixed spot per half of the field** ("depending on which hemisphere the robot is on"):
+     audience half or far half (split at the field's middle). The robot backs up to that half's wall, back edge
+     12 in. off it, lined up with the centre of our HIVE along the wall, facing it ("the y is constant, it's the one
+     of the centre of the HIVE": the coordinate along the wall is the HIVE centre's, confirmed by the user 2026-11-28).
+   - **"Go shoot" = hold L1 on gamepad 1.** It drives there and aims while held; letting go stops it and gives the
+     sticks back.
+   - **Shoot and bypass buttons on gamepad 2: not decided yet** (settings until the co-coder's mechanism list is final).
+   - **No safety check in the Autos** (user: Pedro holds the position and every shoot spot is safe). So every Auto
+     shoot spot must keep the back edge at least 12 in. from the wall: the far-start spot (8 in. today) has to move.
+   - **Bypass: hold a bumper on gamepad 2**; the safety is off only while it is held (not a toggle).
+   - **Look ahead:** the check uses where the robot will be about 0.3 s later (from its speed), so a shot is refused
+     while backing fast toward a wall.
+   - **Distance sensors added to piece 11 (user, 2026-11-28, later the same day; folded into 11, not a new piece).**
+     Two REV 2m sensors, one on each side plate, both facing back. A reading counts only when the robot is within
+     about 20 deg of square to the wall the beam hits (from the Pinpoint heading; the tags are in view when
+     shooting). **Most careful wins:** if the position or any trusted sensor says too close, no shot. **When the
+     position is unknown, a trusted sensor may decide** (the heading is still known). Every bad or missing value
+     must be handled (no reading, unplugged, frozen, a ball passing, beam hitting a robot), and the loop must stay
+     fast. HQ test 2026-11-28: the sensor reads the clear wall fine within about 20 deg.
+     Defaults, all settings (user OK 2026-11-28): trust within 20 deg of square; sensor and position "agree" within
+     3 in.; the middle of the last 5 readings; "frozen" = same value for 1 s while moving; a "lost" sensor (unplugged,
+     or nothing seen while the position says the wall is close) is dropped for the rest of the match and shown on
+     the Driver Hub. Mount offsets: placeholders (about 7 in. sideways each, at the back edge), to measure.
+     **Blocker found 2026-11-28: one read takes about 30 ms** (asked every loop at HQ), against an 8 to 14 ms loop.
+     Tested the same day (logs `distance-1795906102481.csv`): asked every 40 to 100 ms, a read takes 5.7 ms (the
+     waiting is gone, but each read still costs 5.7 ms); asked every loop, 22 ms. **Decided (user, 2026-11-28): read
+     the sensors only when the back faces a wall (within 20 deg and about 40 in., from the position), one sensor per
+     loop in turn**; no cost elsewhere. Fallback if the loop is still too slow: a background thread.
+   - Still open: see "Open questions".
+
+## New robot: Pinpoint tracked point = the robot's centre (2026-11-28, user)
+
+- Many Pinpoint and Pedro measurements come from the old robot. The tracked point becomes the **centre of the
+  parallel plates** (protruding parts are hard to measure): plates 15.5 in. long (forward), 16.25 in. wide, so the
+  centre is 7.75 in. from front and back and 8.125 in. from each side.
+- Pods (user): the forward pod runs down the centre, so `xPodOffset` = 0; the strafe pod is 1 in. behind the centre,
+  so `yPodOffset` = -1. To prove with "Odometry Check" (half turns).
+- Then: back edge 7.75 (was 5.1), half width 8.125 (was 8.25), go-shoot centre 19.75 in. from the wall (was 17.1).
+  User, same day: nothing sticks out behind the plates, and the 6 in. catapult reach is from the back of the plates.
+  **Put inside piece 11** (user), on `feat/shot-safety`: pod offsets 0 / -1, `ShotSafety` 7.75 / 8.125, far-start
+  start (82.125, 7.75), half width 8.125 for the park. Same day (user): the intake sticks out about 1 in. past the
+  front of the plates, so the park's front edge is 8.75 in. ahead of the centre; the distance sensors are
+  symmetrical, 7.125 in. to each side and 7 in. behind the centre (0.75 in. ahead of the back of the plates); the
+  **camera is in a whole new spot**: its offsets, height, tilt and yaw must be measured from the centre (the code
+  still has the old robot's 6 / 0 / 14 in. / 35 deg). Still open: the start's "2 in. from the centre line".
+- **Pedro AutoTune on the new robot: planned for 2026-11-29 (user).** Until then paths and the Auto use the old
+  robot's tuning.
+- 2026-11-29 AutoTune, part 1 (user): Mecanum Tuner gave new motor directions (front left, back left REVERSE; front
+  right, back right FORWARD; the old robot had FL, BL, BR FORWARD and FR REVERSE). Pinpoint Tuner: y pod direction
+  FORWARD (was REVERSED), offsets 0.60 / -0.14. Those offsets are from the point the robot spins around (about
+  0.9 in. behind and 0.6 in. right of the plate centre); **kept the plate centre, tape 0 / -1 (user)**, so the other
+  numbers stay symmetric. Foresight could not run: the robot turned hard when it should go forward, most likely
+  because the new directions were not in the code yet (tuned values only live until a restart or install).
+
+- 2026-11-29 AutoTune, part 2: Foresight Tuner done after the pod fixes (X/Y swapped back, y pod REVERSED, found
+  with "Pinpoint Check"); its values are in `pedro/Constants.java`. New robot top speed: 49.2 in/s forward,
+  42.1 strafe (old robot 68.7 / 47.9). One odd value: the strafe quadratic brake coefficient is negative
+  (-0.00085); watch for strafe overshoot in the Tests.
+  **Replaced the same day by a second Foresight run** (Distance 72 in. or more): top speed 69.7 forward, 55.4 strafe,
+  all brake values positive. The first run's 49 was too low (Path Check logged 66 in/s) and made paths without a
+  speed limit stutter.
+- **2026-11-29 (user): the right distance sensor is out for now** ("crunch time, if we have time later we'll add
+  it back"). The hub could not talk to it ("Error communicating with I2C device(s) 'distanceRight'", 240 ms per
+  read). Taken out of the configuration file; the code runs without it (the left one and the position still
+  work). With one sensor, a shot with the position unknown can no longer be allowed by the sensors (both are
+  needed), so the "position unknown" rule applies. Also added: one read slower than 50 ms drops a sensor at once.
+
+- **Camera on the new robot (user, 2026-11-29):** lens 6.5 in. ahead of the plate centre, on the centre line, facing
+  forward (yaw 0), 12.5 in. above the floor, tilted 37 deg up from level (the user said "-37 or 53 from vertical";
+  read as 37 up, since it must look up at the tags). In `TagLocalizer` (6.5 / 0 / 0) and `Hives` (37 / 12.5). To
+  check with Tag Map Check.
+
+- **HIVE tipping check uses the upper cell's angle only (user, 2026-11-29):** "we just can't fully trust the bottom"
+  cell (darker, bars in the way); its 2-tag angle flipped in 40% of the pictures (NOTES). The lower cell's height
+  still counts. Switch: `Hives.ANGLE_FROM_UPPER_CELL_ONLY` (on). Set aside: "ignore a cell's angle under 3 tags"
+  (the user: sometimes we are not fully square, so fewer tags show even on a good cell).
+
+- **Camera checked (2026-11-29):** Hive State Test (heights right, tip caught) and Localization Test ("looks good",
+  user) with the new mount values. Camera done.
+- **Protection padding (user, 2026-11-29):** padding on the U-channels above the parallel plates sticks out behind
+  the plates, so the catapult is not hit if the robot touches a wall. The wall safety is unchanged: its 10 in. is
+  counted from the back of the plates (6 in. catapult reach + 4 in. gap), and the catapult still reaches 6 in.
+  behind the plates. What changes: the robot can no longer put the plates against a wall, so any start pose with
+  "back on the wall" must add the padding depth (far-start Auto start y = 7.75 + padding). Depth: to measure.
+  User, same day: not needed here; the new Auto gets a new start position and heading, done by a teammate.
+
+- **Go shoot smoothed (user, 2026-11-30, after test 7):** within 2 in. and 5 deg of the spot no path is built (it
+  only aims), which removes the jolt on every re-press. **Every trip at full speed** (user, same day: "too sluggish";
+  Pedro brakes by itself and short trips never reach top speed). Holding the spot at the end: later (backlog).
+
+## Crunch time (2026-11-29, user)
+
+- **Competition build (planned 2026-11-29):** one branch with pieces 11, 12, 13, the catapult and the new Auto, after
+  the piece 11 tests. Dry run: about 10 small conflicts (MainTeleOp drive line, Robot, README, config file: keep
+  piece 11's, without the right sensor; docs); no button used twice. **The catapult** is on the teammate's
+  `shooting-test` branch (`subsystems/Shooting.java`, 2026-11-28; started 2026-11-01, 20 commits behind master); it
+  needs `restSwitchLeft` / `restSwitchRight` (digital) in the config file: the teammate copies piece 11's config file
+  and adds them himself (user). The new Auto: teammate, branch to ask.
+  **Must do when combining (found in piece 11 test 2, 2026-11-30):** the wall safety must say "position unknown"
+  while piece 13's "heading known" flag is false. In the test, the robot started on red facing the far side (not
+  away from the driver), the assumed heading was about 90 deg off, the tags then put x and y in the wrong place, and
+  the safety showed "OK, 34.1 in. (audience wall)" with the plates really 8 in. from it. Piece 11 alone only knows
+  "x and y known"; piece 13 sets the heading once from the D-pad or the tags.
+  **Done on `comp/week1` (2026-11-30):** `TagLocalizer.isPoseTrusted()` = x, y and heading known; used by the wall
+  safety, go shoot and the Pose line. A TeleOp start with nothing known now also clears "x, y known" (piece 13 only
+  cleared the heading).
+  Also when combining (2026-11-30): the Pinpoint keeps counting between OpModes while the robot is powered (Pedro
+  never resets its position at INIT), so with "position unknown" the TeleOp's Pose line shows the old run's x and y.
+  (1) Show "(not known yet)" on the Pose line while the position or heading is not known (done for the position
+  on piece 11, 2026-11-30: "NOT KNOWN YET"; the heading part comes with piece 13). (2) **Go shoot must refuse
+  to start** (rumble gamepad 1, Driver Hub line) while they are not known: today it would drive from a stale pose. (Done for the position on piece 11, 2026-11-30, user OK: no drive, long rumble on gamepad 1, it still aims with
+  the camera; the heading part comes with piece 13.)
+- **Combined robot test list (2026-11-30, branch `feat/combine-11-12-13`):** (1) INIT: FLOWER servo stows; choose the
+  alliance and, with no Auto before, the start heading with the D-pad. (2) Nothing chosen, camera covered: Drive line
+  ROBOT-CENTRIC, Pose "NOT KNOWN YET", R1 long rumble, L1 does not drive. (3) Uncover: "heading set from tags", then
+  field-centric, Triangle switches modes. (4) Start with the D-pad chosen: field-centric at once, position trusted at
+  the first tag. (5) Wrong SHARE with tags in view (robot turned about 90 deg): "heading corrected by the tags", then
+  8 in. from a wall is TOO CLOSE; camera covered: SHARE stays. (6) Re-checks: 8 in. refused / 12 in. OK, go shoot,
+  bypass, FLOWER (gamepad 2 Square), intake. (7) Loop about the same.
+- **The next competition is this week.** Priority: what makes the robot score and not break (camera numbers, the
+  catapult, one build with pieces 11, 12 and 13, the Auto on the new robot). Order chosen today: camera numbers first.
+
 ## Open questions
 
+- Shooting safety, TeleOp with no Auto before it (position unknown until a tag is seen): block shooting, or allow
+  it with a warning? The user decides by 2026-11-29.
+- Shooting safety: which gamepad 2 buttons shoot and hold the bypass (a bumper).
 - Confirm the "telling when a HIVE has finished tipping" idea above once we see real readings.
 - Where to mount the Limelight (it must look up at the tags). Angle: start at 45º (see Decisions).
 
 ## Set aside
+
+- **Protecting against a wrong SHARE press (refuse it when the tags disagree, or re-check after it), set aside
+  2026-11-30.** Why: the user chose to train the drivers instead (press SHARE only when the robot faces away from
+  them; robot-centric with Triangle means they rarely need it). May come back if it happens in a match.
+  **Came back the same day, in another form (user):** "the camera can override SHARE if it sees tags; SHARE is mostly
+  for when there is no camera". Built on `comp/week1`: a heading told by a driver (SHARE, or the D-pad at INIT) is
+  checked once by the tags (3 agreeing pictures) and replaced, with the whole pose, if they disagree by more than
+  `TagLocalizer.DRIVER_HEADING_OVERRIDE_DEG` (20); without the camera it simply stays. Refusing SHARE stays set aside.
+
+- **Go shoot speed chosen from the trip's length (1.5 x distance, 15 to 50 in/s), set aside 2026-11-30.** Why: tried on
+  the robot, "too sluggish" (user); Pedro already brakes by itself and short trips never reach top speed.
+
+- **Wall angle from the two back sensors, checked against the Pinpoint heading (Driver Hub warning only), set aside
+  2026-11-28.** Why: the user said "not now", to keep piece 11 smaller. It could spot a bad heading later.
 
 - **Position correction from tags (piece 4), postponed 2026-11-01, REINSTATED 2026-11-08 (see Decisions).** Why: it needs the full tag map and a
   lot of tuning, and the user is away from the robot for a week. The tag map (piece 2) is built and kept
@@ -365,3 +546,7 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
 - **Photon (PhotonFTC), set aside 2026-11-22.** A library that speeds up talking to the hub's motors and sensors.
   Why set aside: it does not touch the Limelight (the cause of our slow loop), it is marked experimental, and nothing
   shows it works with SDK 12. It may come back if the hub reads turn out to be the slow part.
+- **FLOWER intake twitch and slow intake, set aside 2026-11-28.** The first idea for piece 12: the intake motor spins
+  slowly while the `flowerIntake` servo twitches between two positions around 0.5 (vertical down). Why set aside: the
+  user chose the simpler version, a servo with two positions (stowed / FLOWER) switched by one press. It may come back
+  if balls do not come out of the FLOWER with the simple version.

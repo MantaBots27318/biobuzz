@@ -16,15 +16,19 @@ import java.util.List;
  */
 @Configurable
 public class Hives extends SubsystemBase {
-    // How the Limelight is mounted: measured on the test setup, to redo on the final robot
-    public static double CAMERA_TILT_DEG = 35;
-    public static double CAMERA_HEIGHT_IN = 14;
+    // How the Limelight is mounted, new robot (user, 2026-11-29): 37 deg up from level (53 from vertical), lens
+    // 12.5 in. above the floor. Tilt counts up from level
+    public static double CAMERA_TILT_DEG = 37;
+    public static double CAMERA_HEIGHT_IN = 12.5;
     // Tag centers are about 49.7 in. high when a CELL is up and 35.9 in. when it is down
     public static double UP_HEIGHT_THRESHOLD_IN = 43;
     public static double MIN_HEIGHT_DIFFERENCE_IN = 6;
     // Tags are tilted 30 deg from straight down in both resting positions, about 0 deg halfway through a tip
     public static double TAG_ANGLE_DEG = 30;
     public static double TAG_ANGLE_TOLERANCE_DEG = 20;
+    // Only the upper cell's angle can call a tip (user, 2026-11-29): the lower cell is darker and behind the bars,
+    // and with 2 tags its angle flipped to 67 or 103 deg in 40% of the pictures while nothing moved
+    public static boolean ANGLE_FROM_UPPER_CELL_ONLY = true;
     public static long HOLD_MS = 150;
     public static long NOT_SEEN_MS = 400;
 
@@ -94,7 +98,7 @@ public class Hives extends SubsystemBase {
             Cluster audience = hive == Hive.BLUE ? Cluster.BLUE_AUDIENCE : Cluster.RED_AUDIENCE;
             HiveLogic.Verdict verdict = HiveLogic.classify(readings[far.ordinal()], readings[audience.ordinal()],
                     CAMERA_HEIGHT_IN, UP_HEIGHT_THRESHOLD_IN, MIN_HEIGHT_DIFFERENCE_IN,
-                    TAG_ANGLE_DEG, TAG_ANGLE_TOLERANCE_DEG);
+                    TAG_ANGLE_DEG, TAG_ANGLE_TOLERANCE_DEG, ANGLE_FROM_UPPER_CELL_ONLY);
             rules[hive.ordinal()] = verdict.rule;
             update(far, verdict.cellA, readings[far.ordinal()], nowMs);
             update(audience, verdict.cellB, readings[audience.ordinal()], nowMs);

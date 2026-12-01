@@ -99,22 +99,28 @@ teamcode/
 │   ├── teleop/MainTeleOp.java   "A. TeleOp": the match TeleOp
 │   ├── auto/FarStartAuto.java   "A. Auto: far start": the match Auto, one for both alliances
 │   ├── auto/MainAuto.java       "Old Auto (placeholder)", group Test: the first template, placeholder poses
-│   └── test/                    SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest
+│   └── test/                    SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors), PinpointCheck (pod status, sockets, directions)
 ├── subsystems/                  1 class = 1 mechanism
 │   ├── Drivetrain.java          drivetrain (holds the Pedro Follower)
 │   ├── Intake.java              example mechanism, the template to copy
+│   ├── FlowerIntake.java        the FLOWER intake servo: stowed or FLOWER position (optional, stowed at INIT)
 │   ├── Vision.java              the Limelight: AprilTags in view
 │   ├── Hives.java               which CELL of each HIVE is up (from the tags)
 │   ├── HiveAim.java             how much to turn to face the up CELL (Limelight only)
-│   └── TagLocalizer.java        nudges the Pinpoint x and y toward what the tags say
+│   ├── TagLocalizer.java        nudges the Pinpoint x and y toward what the tags say
+│   ├── ShotSafety.java          is a shot safe? both back corners at least 10 in. from the four walls, now and 0.3 s ahead; asks the sensors
+│   ├── BackDistance.java        one back distance sensor (two on the robot; read on demand by ShotSafety, optional in Robot)
+│   └── PinpointStatus.java      the Pinpoint's own status and raw pod counts (Pinpoint Check only)
 ├── robot/
 │   ├── Robot.java               creates and registers every subsystem, enables bulk reads
-│   ├── HardwareNames.java       ALL hardware configuration names
+│   ├── HardwareNames.java       ALL hardware configuration names (the file itself: res/xml/biobuzz_robot.xml)
 │   └── BatteryVoltage.java      battery voltage (re-read every 500 ms) and compensation
 ├── vision/
 │   ├── TagMap.java              where each AprilTag is on the field + camera position from a tag
 │   ├── HiveLogic.java           the maths behind "is this CELL up?" (no hardware)
 │   ├── AimLogic.java            the maths behind aiming at tags (no hardware)
+│   ├── WallSafetyLogic.java     the maths behind the back-wall shot safety and the sensor beams (no hardware)
+│   ├── SensorTrack.java         median, frozen and lost checks for one distance sensor (no hardware)
 │   └── LocalizerLogic.java      the maths behind the position correction (no hardware)
 ├── pedro/
 │   ├── Constants.java           Pedro settings (TODO values to fill in after AutoTune)
@@ -123,6 +129,7 @@ teamcode/
 └── util/
     ├── Alliance.java            BLUE / RED, turns blue poses into red ones
     ├── MatchState.java          alliance and pose handed from the Auto to the TeleOp
+    ├── StartHeadingChoice.java  TeleOp with no Auto: which way the robot faces, from the D-pad at INIT
     ├── TelemetryUtil.java       withPanels(): telemetry to the Driver Hub + Panels
     └── LoopTimer.java           measures the loop rate
 ```
@@ -156,7 +163,8 @@ teamcode/
    It exposes a **high-level API**: `intake.collect()`, `lift.goTo(LiftPosition.HIGH)`, never
    `motor.setPower(0.8)` from an OpMode.
 3. **Hardware configuration names live in `HardwareNames.java`** and nowhere else. A name that is
-   added or changed must also be updated in the "Wiring" table of `TeamCode/README.md`.
+   added or changed must also be updated in the "Wiring" table of `TeamCode/README.md` and in the
+   configuration file `TeamCode/src/main/res/xml/biobuzz_robot.xml` (what the Driver Hub activates).
 4. **Settings** (powers, servo positions, gains, timeouts) are `public static` (not `final`) fields
    **at the top of the class**, with `@Configurable` on the class so they can be changed live in
    Panels. Put the unit in the name when useful (`..._MS`, `..._DEG`).
@@ -201,7 +209,7 @@ Our OpModes extend `CommandOpMode`:
 | Method | When | What goes in it |
 |---|---|---|
 | `initialize()` | once, at INIT | `withPanels`, `reset()`, `new Robot(...)`, button bindings |
-| `initialize_loop()` | in a loop during INIT | alliance selection, display. Nothing should move |
+| `initialize_loop()` | in a loop during INIT | alliance selection, display. No driving or motors; servos may go to their start position (decided 2026-11-28) |
 | `preRun()` | once, at START | set the starting pose, schedule the Auto's sequence |
 | `run()` | in a loop after START | continuous inputs (sticks), then `super.run()`, then telemetry |
 
@@ -371,7 +379,8 @@ lists what exists, what is verified, what is still a placeholder, and the traps.
 
 - Pedro is tuned (AutoTune, PR #6, 2026-10-24): `pedro/Constants.java` has no `TODO` left. A. TeleOp and the Old Auto
   start as long as every device `Robot` needs is in the active configuration (`frontLeft`, `frontRight`,
-  `backLeft`, `backRight`, `pinpoint`, `intake`, `limelight`). To test one mechanism without the others, make
+  `backLeft`, `backRight`, `pinpoint`, `intake`, `limelight`). The two back distance sensors (`distanceLeft`,
+  `distanceRight`) are optional: without them A. TeleOp starts and the shot safety uses the position alone. To test one mechanism without the others, make
   a test OpMode that builds only the subsystems it needs (see `opmodes/test/`).
 - A `@Tuner` method in `Tuning.java` must be `static`, take no arguments and return exactly
   `Procedure`, otherwise the app crashes at startup.
