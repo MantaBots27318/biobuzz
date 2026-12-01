@@ -501,6 +501,13 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
   on piece 11, 2026-11-30: "NOT KNOWN YET"; the heading part comes with piece 13). (2) **Go shoot must refuse
   to start** (rumble gamepad 1, Driver Hub line) while they are not known: today it would drive from a stale pose. (Done for the position on piece 11, 2026-11-30, user OK: no drive, long rumble on gamepad 1, it still aims with
   the camera; the heading part comes with piece 13.)
+- **Combined robot test list (2026-11-30, branch `feat/combine-11-12-13`):** (1) INIT: FLOWER servo stows; choose the
+  alliance and, with no Auto before, the start heading with the D-pad. (2) Nothing chosen, camera covered: Drive line
+  ROBOT-CENTRIC, Pose "NOT KNOWN YET", R1 long rumble, L1 does not drive. (3) Uncover: "heading set from tags", then
+  field-centric, Triangle switches modes. (4) Start with the D-pad chosen: field-centric at once, position trusted at
+  the first tag. (5) Wrong SHARE with tags in view (robot turned about 90 deg): "heading corrected by the tags", then
+  8 in. from a wall is TOO CLOSE; camera covered: SHARE stays. (6) Re-checks: 8 in. refused / 12 in. OK, go shoot,
+  bypass, FLOWER (gamepad 2 Square), intake. (7) Loop about the same.
 - **The next competition is this week.** Priority: what makes the robot score and not break (camera numbers, the
   catapult, one build with pieces 11, 12 and 13, the Auto on the new robot). Order chosen today: camera numbers first.
 
