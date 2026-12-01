@@ -492,6 +492,9 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
   away from the driver), the assumed heading was about 90 deg off, the tags then put x and y in the wrong place, and
   the safety showed "OK, 34.1 in. (audience wall)" with the plates really 8 in. from it. Piece 11 alone only knows
   "x and y known"; piece 13 sets the heading once from the D-pad or the tags.
+  **Done on `comp/week1` (2026-11-30):** `TagLocalizer.isPoseTrusted()` = x, y and heading known; used by the wall
+  safety, go shoot and the Pose line. A TeleOp start with nothing known now also clears "x, y known" (piece 13 only
+  cleared the heading).
   Also when combining (2026-11-30): the Pinpoint keeps counting between OpModes while the robot is powered (Pedro
   never resets its position at INIT), so with "position unknown" the TeleOp's Pose line shows the old run's x and y.
   (1) Show "(not known yet)" on the Pose line while the position or heading is not known (done for the position

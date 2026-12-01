@@ -108,6 +108,14 @@ public class TagLocalizer extends SubsystemBase {
         return headingKnown;
     }
 
+    /**
+     * True only when both x, y and the heading are known: with the heading unknown, the tags put x and y in the
+     * wrong place (piece 11 test 2, 2026-11-30: a wrong "OK" 26 in. off). Use this before trusting the pose.
+     */
+    public boolean isPoseTrusted() {
+        return poseKnown && headingKnown;
+    }
+
     public boolean hasTeleOpStart() {
         return TELEOP_START_ENABLED;
     }

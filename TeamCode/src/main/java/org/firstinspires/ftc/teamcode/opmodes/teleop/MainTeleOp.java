@@ -154,8 +154,10 @@ public class MainTeleOp extends CommandOpMode {
             robot.localizer.setPoseKnown(false);
             headingSource = "the D-pad";
         } else {
-            // Nothing known: robot-centric until agreeing tag readings set the heading and the position
+            // Nothing known: robot-centric until agreeing tag readings set the heading and the position. The
+            // Pinpoint still holds the last run's x and y, so they are not known either
             robot.localizer.setHeadingKnown(false);
+            robot.localizer.setPoseKnown(false);
         }
     }
 
@@ -187,8 +189,9 @@ public class MainTeleOp extends CommandOpMode {
         telemetry.addData("Loop", "%.0f Hz", loopTimer.hz());
         telemetry.addData("Battery", "%.1f V", robot.battery.volts());
         // The Pinpoint keeps counting between OpModes, so an unknown position would show the last run's numbers
-        telemetry.addData("Pose", robot.localizer.isPoseKnown() ? robot.drivetrain.pose().toString()
-                : "NOT KNOWN YET: no Auto just before and no tag seen (shows " + robot.drivetrain.pose() + ")");
+        telemetry.addData("Pose", robot.localizer.isPoseTrusted() ? robot.drivetrain.pose().toString()
+                : (robot.localizer.isHeadingKnown() ? "NOT KNOWN YET: no tag seen yet" : "NOT KNOWN YET: heading unknown")
+                + " (shows " + robot.drivetrain.pose() + ")");
         // The localizer's status is the last thing that happened: after an unplug it would keep saying "corrected"
         telemetry.addData("Tags", robot.vision.isConnected() ? robot.localizer.getStatus()
                 : "LIMELIGHT NOT CONNECTED (Pinpoint only)");
@@ -240,7 +243,7 @@ public class MainTeleOp extends CommandOpMode {
     private Command pathToShootSpot() {
         // The Pinpoint keeps the last run's numbers until a tag (or an Auto) gives the position: never drive from
         // them. It still aims with the camera, which needs no position
-        if (!robot.localizer.isPoseKnown()) {
+        if (!robot.localizer.isPoseTrusted()) {
             goShootBlocked = true;
             gamepad1.rumble(UNKNOWN_RUMBLE_MS);
             return new InstantCommand();

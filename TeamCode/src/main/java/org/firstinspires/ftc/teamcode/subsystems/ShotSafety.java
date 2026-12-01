@@ -126,7 +126,7 @@ public class ShotSafety extends SubsystemBase {
         WallSafetyLogic.Gap gap = pose == null ? new WallSafetyLogic.Gap(Double.NaN, WallSafetyLogic.UNKNOWN_WALL)
                 : WallSafetyLogic.worstGap(pose.x(), pose.y(), pose.heading(), vx, vy, omega,
                 LOOK_AHEAD_S, BACK_EDGE_BEHIND_TRACKED_IN, HALF_WIDTH_IN);
-        boolean known = localizer.isPoseKnown() && !Double.isNaN(gap.inches);
+        boolean known = localizer.isPoseTrusted() && !Double.isNaN(gap.inches);
 
         updateSensors(pose, known, vx, vy, now);
         combine(gap, known);
