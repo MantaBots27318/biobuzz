@@ -278,6 +278,18 @@ robot. Margin and "how long is stable" are settings to tune in Panels.
 - **2026-11-08 (user): the TeleOp can start from a set position, as an option** (`TELEOP_START_ENABLED`, with x, y
   and heading in blue-side coordinates, turned for red). Order at START: the Auto's pose, else the set spot if
   enabled, else the first good tag reading sets the position. More accurate than waiting for a tag.
+- **2026-11-28 (user): the TeleOp needs both field-centric and robot-centric driving.** Field-centric forward =
+  away from our drivers: blue forward = toward the red wall, red forward = toward the blue wall (the code already
+  does this: `RED_DRIVER_FORWARD_DEG` 0, blue +180). **The robot will never start facing away from the driver**, so
+  the old "no Auto" start (`resetHeading()` assumes it does) is wrong and the start heading must come from
+  somewhere else (piece 13).
+- **2026-11-28 (user): start heading with no Auto = tags, with a D-pad fallback.** The first good tag reading sets the
+  heading (the camera already works it out). Before that, the driver can tell it at INIT with the D-pad, **from the
+  driver's view**: Up = the robot faces away from me, Down = faces me, Left = faces my left, Right = faces my right.
+  **If neither has given the heading, the robot drives robot-centric**, and field-centric turns on by itself once
+  the heading is known.
+- **2026-11-28 (user): switching drive mode = press to toggle**, one button on gamepad 1 (Triangle, free),
+  field-centric wanted at start, the Driver Hub shows the mode.
 - **2026-11-08: the Pinpoint+Limelight pairing idea is covered by the gates** (height, agreement with the
   Pinpoint, snap logic); no separate quadrant check for now.
 

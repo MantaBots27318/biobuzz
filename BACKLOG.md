@@ -38,6 +38,12 @@
   2026-11-28 (user): the tilt was measured **from the horizontal**, as the code wants (0 = camera looking level,
   positive = looking up), so 35 stays. When measuring on the final robot, measure from the horizontal again (from a
   vertical line, the code value would be 90 minus the angle).
+- **Test piece 13, TeleOp drive modes and start heading** (branch `feat/drive-modes`, built 2026-11-28, compiles, never
+  run; the robot is still being built). Full install from the branch, restart the app first so no Auto pose is kept.
+  The steps are in briefs/phase1-piece13.md ("How the user tests it"): D-pad start (robot facing your left, D-pad
+  Left, stick forward = away from you); Triangle toggle; no D-pad: robot-centric until a settled HIVE's tags set the
+  heading ("Heading: from the tags"), then field-centric by itself; both alliances; after the far-start Auto; SHARE.
+  `RED_DRIVER_FORWARD_DEG` is still unmeasured, so check forward is really away from the drivers. Added 2026-11-28.
 - **Fill in the Limelight's USB port** in the "Wiring" table of TeamCode/README.md (still `?`). Added 2026-11-01.
 - **On the final robot: retune the far-start Auto** (start pose, tracked point, pod offsets, speed limits, park
   spot, aim gains) and decide whether the tag position fix can be switched back on. Added 2026-11-22.

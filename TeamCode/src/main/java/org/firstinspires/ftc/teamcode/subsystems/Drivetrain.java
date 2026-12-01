@@ -52,9 +52,22 @@ public class Drivetrain extends SubsystemBase {
                 forward, lateral, turn, follower.pose().heading(), -driverForward()));
     }
 
+    /** Robot-centric driving: pushing the stick forward moves the robot toward its own front. */
+    public void driveRobotCentric(double forward, double lateral, double turn) {
+        follower.manual(forward, lateral, turn);
+    }
+
     /** Use when the robot faces away from the driver: resets the heading without changing x and y. */
     public void resetHeading() {
-        follower.setHeading(driverForward());
+        setHeadingFromDriver(0);
+    }
+
+    /**
+     * Sets the heading from which way the robot faces, seen by the driver: 0 = away from the driver, 90 = the
+     * driver's left, 180 = toward the driver, -90 = the driver's right. Needs the alliance to be set first.
+     */
+    public void setHeadingFromDriver(double offsetDeg) {
+        follower.setHeading(driverForward() + Math.toRadians(offsetDeg));
     }
 
     public void setPose(Pose pose) {

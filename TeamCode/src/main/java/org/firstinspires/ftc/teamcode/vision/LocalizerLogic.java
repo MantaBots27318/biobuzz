@@ -31,7 +31,7 @@ public final class LocalizerLogic {
         public final double camX, camY;
         /** Mean distance along the floor from the camera to the tags used. */
         public final double distanceIn;
-        /** Camera heading from the tags, in degrees: for information only, never used to correct. */
+        /** Camera heading from the tags, in degrees: only used to set a heading that is not known (TeleOp start). */
         public final double headingDeg;
         public final int used, rejectedHeight, rejectedFar;
 
@@ -141,5 +141,42 @@ public final class LocalizerLogic {
         public void reset() {
             count = 0;
         }
+    }
+
+    /**
+     * Decides when the tags' heading can be trusted to set an unknown heading: several readings in a row that agree
+     * with the first one of the run. A reading that disagrees starts a new run, so one wrong tag never sets it.
+     */
+    public static final class HeadingTracker {
+        private int count;
+        private double firstDeg;
+
+        /** Returns true when the heading should be set from this reading. */
+        public boolean update(double headingDeg, int needed, double agreeDeg) {
+            if (count > 0 && Math.abs(angleDiffDeg(headingDeg, firstDeg)) > agreeDeg) count = 0;
+            if (count == 0) firstDeg = headingDeg;
+            count++;
+            if (count >= needed) {
+                count = 0;
+                return true;
+            }
+            return false;
+        }
+
+        public int getCount() {
+            return count;
+        }
+
+        public void reset() {
+            count = 0;
+        }
+    }
+
+    /** a - b in degrees, between -180 and 180. */
+    public static double angleDiffDeg(double a, double b) {
+        double d = (a - b) % 360;
+        if (d > 180) d -= 360;
+        if (d < -180) d += 360;
+        return d;
     }
 }

@@ -24,6 +24,7 @@ import org.firstinspires.ftc.teamcode.util.Alliance;
 import org.firstinspires.ftc.teamcode.util.AllianceChoice;
 import org.firstinspires.ftc.teamcode.util.LoopTimer;
 import org.firstinspires.ftc.teamcode.util.MatchState;
+import org.firstinspires.ftc.teamcode.util.StartHeadingChoice;
 import org.firstinspires.ftc.teamcode.util.TelemetryUtil;
 import org.firstinspires.ftc.teamcode.vision.TagMap;
 import org.firstinspires.ftc.teamcode.vision.WallSafetyLogic;
@@ -56,8 +57,12 @@ public class MainTeleOp extends CommandOpMode {
     private final ElapsedTime shotTimer = new ElapsedTime();
     private boolean shotShown;
     private final AllianceChoice choice = new AllianceChoice();
+    private final StartHeadingChoice headingChoice = new StartHeadingChoice();
     private Alliance alliance = AllianceChoice.DEFAULT;
     private boolean poseFromAuto;
+    // What the driver asked for with Triangle; field-centric is only used once the heading is known
+    private boolean fieldCentricWanted = true;
+    private String headingSource = "";
     private final LoopTimer loopTimer = new LoopTimer();
 
     @Override
@@ -76,7 +81,14 @@ public class MainTeleOp extends CommandOpMode {
         operator = new GamepadEx(gamepad2);
 
         // Driver: use when the robot faces away from the driver
-        driver.getGamepadButton(GamepadKeys.Button.BACK).whenPressed(robot.drivetrain::resetHeading);
+        driver.getGamepadButton(GamepadKeys.Button.BACK).whenPressed(new InstantCommand(() -> {
+            robot.drivetrain.resetHeading();
+            robot.localizer.setHeadingKnown(true);
+            headingSource = "SHARE";
+        }));
+        // Driver: switches between field-centric and robot-centric
+        driver.getGamepadButton(GamepadKeys.Button.TRIANGLE)
+                .whenPressed(new InstantCommand(() -> fieldCentricWanted = !fieldCentricWanted));
 
         // Operator: the intake runs while the button is held
         operator.getGamepadButton(GamepadKeys.Button.CROSS)
@@ -109,9 +121,14 @@ public class MainTeleOp extends CommandOpMode {
         choice.update(gamepad1);
         alliance = choice.get();
         telemetry.addLine(choice.line());
-        telemetry.addData("Pose", poseFromAuto ? "taken from the Auto"
-                : robot.localizer.hasTeleOpStart() ? "set to the TeleOp start spot (see the settings)"
-                : "place the robot facing away from the driver");
+        if (poseFromAuto) {
+            telemetry.addData("Pose", "taken from the Auto");
+        } else if (robot.localizer.hasTeleOpStart()) {
+            telemetry.addData("Pose", "set to the TeleOp start spot (see the settings)");
+        } else {
+            headingChoice.update(gamepad1);
+            telemetry.addLine(headingChoice.line());
+        }
         telemetry.update();
     }
 
@@ -122,19 +139,31 @@ public class MainTeleOp extends CommandOpMode {
         robot.vision.start();
         if (poseFromAuto) {
             robot.drivetrain.setPose(MatchState.pose());
+            robot.localizer.setHeadingKnown(true);
             robot.localizer.setPoseKnown(true);
+            headingSource = "the Auto";
         } else if (robot.localizer.hasTeleOpStart()) {
             robot.drivetrain.setPose(robot.localizer.teleOpStartPose(alliance));
+            robot.localizer.setHeadingKnown(true);
             robot.localizer.setPoseKnown(true);
-        } else {
-            // Position unknown: the first good tag reading sets it
-            robot.drivetrain.resetHeading();
+            headingSource = "the start spot";
+        } else if (headingChoice.isChosen()) {
+            // Heading told by the driver; the first good tag reading sets the position
+            robot.drivetrain.setHeadingFromDriver(headingChoice.offsetDeg());
+            robot.localizer.setHeadingKnown(true);
             robot.localizer.setPoseKnown(false);
+            headingSource = "the D-pad";
+        } else {
+            // Nothing known: robot-centric until agreeing tag readings set the heading and the position
+            robot.localizer.setHeadingKnown(false);
         }
     }
 
     @Override
     public void run() {
+        if (headingSource.isEmpty() && robot.localizer.isHeadingKnown()) headingSource = "the tags";
+        boolean fieldCentric = fieldCentricWanted && robot.localizer.isHeadingKnown();
+
         // The gamepad axes are inverted relative to Pedro's frame, hence the minus signs.
         // Set the input before super.run() so follower.update() applies it in the same loop.
         // Driver: while RIGHT_BUMPER is held and a tag of our HIVE is in view, the robot turns by itself to face it
@@ -142,11 +171,19 @@ public class MainTeleOp extends CommandOpMode {
         if (!goShoot.isScheduled()) {
             boolean aiming = gamepad1.right_bumper && robot.aim.hasTarget();
             double turn = aiming ? robot.aim.turnPower() : -gamepad1.right_stick_x;
-            robot.drivetrain.driveFieldCentric(-gamepad1.left_stick_y, -gamepad1.left_stick_x, turn);
+            if (fieldCentric) {
+                robot.drivetrain.driveFieldCentric(-gamepad1.left_stick_y, -gamepad1.left_stick_x, turn);
+            } else {
+                robot.drivetrain.driveRobotCentric(-gamepad1.left_stick_y, -gamepad1.left_stick_x, turn);
+            }
         }
         super.run();
 
         loopTimer.tick();
+        telemetry.addData("Drive", fieldCentric ? "FIELD-CENTRIC (Triangle to switch)"
+                : fieldCentricWanted ? "ROBOT-CENTRIC (field-centric waits for the heading: show a tag)"
+                : "ROBOT-CENTRIC (Triangle to switch)");
+        telemetry.addData("Heading", headingSource.isEmpty() ? "UNKNOWN" : "from " + headingSource);
         telemetry.addData("Loop", "%.0f Hz", loopTimer.hz());
         telemetry.addData("Battery", "%.1f V", robot.battery.volts());
         // The Pinpoint keeps counting between OpModes, so an unknown position would show the last run's numbers

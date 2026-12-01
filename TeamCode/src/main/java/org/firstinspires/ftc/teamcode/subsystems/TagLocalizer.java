@@ -13,7 +13,8 @@ import java.util.List;
 import java.util.function.LongSupplier;
 
 /**
- * Nudges the Pinpoint's x and y toward what the AprilTags say. The heading is never changed. Each new picture
+ * Nudges the Pinpoint's x and y toward what the AprilTags say. The heading is never changed, except once when it is
+ * not known (TeleOp with no Auto and no D-pad choice): then several agreeing pictures set it. Each new picture
  * is compared with the Pinpoint's pose from the moment it was taken (the camera's delay), and the difference
  * is added to the current pose with a gain. Needs Vision and Hives to be updated first.
  *
@@ -46,6 +47,9 @@ public class TagLocalizer extends SubsystemBase {
     // Added to the delay the Limelight reports, if it turns out to be short
     public static double EXTRA_LATENCY_MS = 0;
     public static long HISTORY_MS = 1000;
+    // Setting an unknown heading: this many pictures in a row whose headings agree within HEADING_AGREE_DEG
+    public static int HEADING_PICTURES = 3;
+    public static double HEADING_AGREE_DEG = 5;
 
     // The TeleOp start spot, used when no Auto just ran: blue-side coordinates, turned for red like every pose
     public static boolean TELEOP_START_ENABLED = false;
@@ -57,12 +61,14 @@ public class TagLocalizer extends SubsystemBase {
     private final Vision vision;
     private final Hives hives;
     private final LocalizerLogic.SnapTracker snap = new LocalizerLogic.SnapTracker();
+    private final LocalizerLogic.HeadingTracker headingTracker = new LocalizerLogic.HeadingTracker();
     // Pinpoint poses with their times: {timeMs, x, y, heading}
     private final List<double[]> history = new ArrayList<>();
     private LongSupplier clockMs = () -> System.nanoTime() / 1_000_000L;
 
     private long lastFrame = -1;
     private boolean poseKnown = true;
+    private boolean headingKnown = true;
     private String status = "waiting for a picture";
     private int tagsUsed;
     private double measuredX, measuredY, lastErrorIn, lastGain, headingDisagreementDeg;
@@ -86,6 +92,20 @@ public class TagLocalizer extends SubsystemBase {
 
     public boolean isPoseKnown() {
         return poseKnown;
+    }
+
+    /**
+     * False when nobody knows which way the robot faces: the tags then set the heading (and the position) once.
+     * Setting it false also makes the position unknown, since the camera offset depends on the heading.
+     */
+    public void setHeadingKnown(boolean known) {
+        headingKnown = known;
+        headingTracker.reset();
+        if (!known) setPoseKnown(false);
+    }
+
+    public boolean isHeadingKnown() {
+        return headingKnown;
     }
 
     public boolean hasTeleOpStart() {
@@ -170,6 +190,11 @@ public class TagLocalizer extends SubsystemBase {
             return;
         }
 
+        if (!headingKnown) {
+            setHeadingFromTags(est);
+            return;
+        }
+
         double[] robot = LocalizerLogic.robotFromCamera(est.camX, est.camY, at[3], CAMERA_FORWARD_IN, CAMERA_LEFT_IN);
         measuredX = robot[0];
         measuredY = robot[1];
@@ -213,6 +238,31 @@ public class TagLocalizer extends SubsystemBase {
             entry[1] += dx;
             entry[2] += dy;
         }
+    }
+
+    /**
+     * The heading is unknown, so the Pinpoint's heading means nothing: wait for agreeing pictures, then write the
+     * whole pose once from the tags (heading included). Written once only: writing on every picture broke the
+     * far-start park (2026-11-22).
+     */
+    private void setHeadingFromTags(LocalizerLogic.Estimate est) {
+        double headingDeg = est.headingDeg - CAMERA_YAW_DEG;
+        if (!headingTracker.update(headingDeg, HEADING_PICTURES, HEADING_AGREE_DEG)) {
+            status = String.format("heading unknown: tags agree %d/%d", headingTracker.getCount(), HEADING_PICTURES);
+            return;
+        }
+        double headingRad = Math.toRadians(headingDeg);
+        double[] robot = LocalizerLogic.robotFromCamera(est.camX, est.camY, headingRad, CAMERA_FORWARD_IN, CAMERA_LEFT_IN);
+        measuredX = robot[0];
+        measuredY = robot[1];
+        drivetrain.setPose(new Pose(robot[0], robot[1], headingRad));
+        // The stored poses had the wrong heading: start the history again from the new pose
+        history.clear();
+        headingKnown = true;
+        poseKnown = true;
+        snap.reset();
+        lastGain = 1;
+        status = String.format("heading set from tags (%.0f deg) using %d tag(s)", headingDeg, est.used);
     }
 
     /** The Pinpoint's pose at a time (milliseconds on the same clock), by a straight line between samples. */

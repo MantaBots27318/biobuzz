@@ -129,6 +129,7 @@ teamcode/
 └── util/
     ├── Alliance.java            BLUE / RED, turns blue poses into red ones
     ├── MatchState.java          alliance and pose handed from the Auto to the TeleOp
+    ├── StartHeadingChoice.java  TeleOp with no Auto: which way the robot faces, from the D-pad at INIT
     ├── TelemetryUtil.java       withPanels(): telemetry to the Driver Hub + Panels
     └── LoopTimer.java           measures the loop rate
 ```
