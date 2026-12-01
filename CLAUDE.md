@@ -97,15 +97,31 @@ All of our code is in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`:
 teamcode/
 ├── opmodes/
 │   ├── teleop/MainTeleOp.java   "A. TeleOp": the match TeleOp
-│   ├── auto/MainAuto.java       "A. Auto": a single Auto for both alliances
-│   └── test/                    SystemCheck (pre-match check), SlothTest
+│   ├── auto/FarStartAuto.java   "A. Auto: far start": the match Auto, one for both alliances
+│   ├── auto/MainAuto.java       "Old Auto (placeholder)", group Test: the first template, placeholder poses
+│   └── test/                    SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors), PinpointCheck (pod status, sockets, directions)
 ├── subsystems/                  1 class = 1 mechanism
 │   ├── Drivetrain.java          drivetrain (holds the Pedro Follower)
-│   └── Intake.java              example mechanism, the template to copy
+│   ├── Intake.java              example mechanism, the template to copy
+│   ├── FlowerIntake.java        the FLOWER intake servo: stowed or FLOWER position (optional, stowed at INIT)
+│   ├── Vision.java              the Limelight: AprilTags in view
+│   ├── Hives.java               which CELL of each HIVE is up (from the tags)
+│   ├── HiveAim.java             how much to turn to face the up CELL (Limelight only)
+│   ├── TagLocalizer.java        nudges the Pinpoint x and y toward what the tags say
+│   ├── ShotSafety.java          is a shot safe? both back corners at least 10 in. from the four walls, now and 0.3 s ahead; asks the sensors
+│   ├── BackDistance.java        one back distance sensor (two on the robot; read on demand by ShotSafety, optional in Robot)
+│   └── PinpointStatus.java      the Pinpoint's own status and raw pod counts (Pinpoint Check only)
 ├── robot/
 │   ├── Robot.java               creates and registers every subsystem, enables bulk reads
-│   ├── HardwareNames.java       ALL hardware configuration names
+│   ├── HardwareNames.java       ALL hardware configuration names (the file itself: res/xml/biobuzz_robot.xml)
 │   └── BatteryVoltage.java      battery voltage (re-read every 500 ms) and compensation
+├── vision/
+│   ├── TagMap.java              where each AprilTag is on the field + camera position from a tag
+│   ├── HiveLogic.java           the maths behind "is this CELL up?" (no hardware)
+│   ├── AimLogic.java            the maths behind aiming at tags (no hardware)
+│   ├── WallSafetyLogic.java     the maths behind the back-wall shot safety and the sensor beams (no hardware)
+│   ├── SensorTrack.java         median, frozen and lost checks for one distance sensor (no hardware)
+│   └── LocalizerLogic.java      the maths behind the position correction (no hardware)
 ├── pedro/
 │   ├── Constants.java           Pedro settings (TODO values to fill in after AutoTune)
 │   ├── Tuning.java              registers the AutoTune procedures
@@ -113,6 +129,7 @@ teamcode/
 └── util/
     ├── Alliance.java            BLUE / RED, turns blue poses into red ones
     ├── MatchState.java          alliance and pose handed from the Auto to the TeleOp
+    ├── StartHeadingChoice.java  TeleOp with no Auto: which way the robot faces, from the D-pad at INIT
     ├── TelemetryUtil.java       withPanels(): telemetry to the Driver Hub + Panels
     └── LoopTimer.java           measures the loop rate
 ```
@@ -124,7 +141,8 @@ teamcode/
 | Anything | `TeamCode/README.md` (rules, wiring, gamepad controls, Git workflow) |
 | TeleOp / gamepads | `opmodes/teleop/MainTeleOp.java`, the "Gamepad controls" section of the README, section 6 below |
 | New mechanism | `subsystems/Intake.java` (template), `robot/Robot.java`, `robot/HardwareNames.java` |
-| Autonomous | `opmodes/auto/MainAuto.java`, `util/Alliance.java`, `util/MatchState.java` |
+| Autonomous | `opmodes/auto/FarStartAuto.java`, `util/Alliance.java`, `util/AllianceChoice.java`, `util/MatchState.java` |
+| Anything with the Limelight / AprilTags (aiming, shooting only when the HIVE cell is up, position correction, an Auto that uses them) | `docs/AUTO-HANDOVER.md` first, then `docs/NOTES.md` (what the tests showed), `PLAN.md` (dated decisions), section 8 below |
 | Drivetrain / Pedro | `subsystems/Drivetrain.java`, `pedro/Constants.java`, the Pedro section of `TeamCode/docs/top-teams-research.md` |
 | Roadmap, best practices | `TeamCode/docs/top-teams-research.md` (priority checklist, Pedro 3.0.1 pitfalls, Sloth) |
 | Setup, deploying, VS Code | `VSCODE_SETUP.md` |
@@ -145,7 +163,8 @@ teamcode/
    It exposes a **high-level API**: `intake.collect()`, `lift.goTo(LiftPosition.HIGH)`, never
    `motor.setPower(0.8)` from an OpMode.
 3. **Hardware configuration names live in `HardwareNames.java`** and nowhere else. A name that is
-   added or changed must also be updated in the "Wiring" table of `TeamCode/README.md`.
+   added or changed must also be updated in the "Wiring" table of `TeamCode/README.md` and in the
+   configuration file `TeamCode/src/main/res/xml/biobuzz_robot.xml` (what the Driver Hub activates).
 4. **Settings** (powers, servo positions, gains, timeouts) are `public static` (not `final`) fields
    **at the top of the class**, with `@Configurable` on the class so they can be changed live in
    Panels. Put the unit in the name when useful (`..._MS`, `..._DEG`).
@@ -190,7 +209,7 @@ Our OpModes extend `CommandOpMode`:
 | Method | When | What goes in it |
 |---|---|---|
 | `initialize()` | once, at INIT | `withPanels`, `reset()`, `new Robot(...)`, button bindings |
-| `initialize_loop()` | in a loop during INIT | alliance selection, display. Nothing should move |
+| `initialize_loop()` | in a loop during INIT | alliance selection, display. No driving or motors; servos may go to their start position (decided 2026-11-28) |
 | `preRun()` | once, at START | set the starting pose, schedule the Auto's sequence |
 | `run()` | in a loop after START | continuous inputs (sticks), then `super.run()`, then telemetry |
 
@@ -213,7 +232,7 @@ OpModes) and **always** call `super.run()` in `run()`.
   without the team's agreement.
 - **Continuous inputs** (sticks, proportional triggers): read in `run()`, before `super.run()`.
 - **Actions triggered by a button**: bound **once** in `initialize()` with `GamepadEx`. Do not test
-  `gamepad2.a` in `run()` to start an action: it would restart it on every loop while the button is held.
+  `gamepad2.cross` in `run()` to start an action: it would restart it on every loop while the button is held.
 - **Stick axes**: pushing up gives a **negative** value. Hence `-gamepad1.left_stick_y` to drive forward.
 - **Pedro's frame**: +x forward, +y left, positive rotation is counter-clockwise.
   Hence `driveFieldCentric(-left_stick_y, -left_stick_x, -right_stick_x)`.
@@ -226,14 +245,14 @@ OpModes) and **always** call `super.run()` in `run()`.
 GamepadEx operator = new GamepadEx(gamepad2);
 
 // Once, on press
-operator.getGamepadButton(GamepadKeys.Button.Y).whenPressed(robot.lift::goHigh);
+operator.getGamepadButton(GamepadKeys.Button.TRIANGLE).whenPressed(robot.lift::goHigh);
 
 // While held: one action at the start, another on release
-operator.getGamepadButton(GamepadKeys.Button.A)
+operator.getGamepadButton(GamepadKeys.Button.CROSS)
         .whenHeld(new StartEndCommand(robot.intake::collect, robot.intake::stop, robot.intake));
 
 // A longer command (sequence)
-operator.getGamepadButton(GamepadKeys.Button.X).whenPressed(new SequentialCommandGroup(
+operator.getGamepadButton(GamepadKeys.Button.SQUARE).whenPressed(new SequentialCommandGroup(
         new InstantCommand(robot.claw::open, robot.claw),
         new WaitCommand(200),
         new InstantCommand(robot.lift::goDown, robot.lift)
@@ -241,9 +260,14 @@ operator.getGamepadButton(GamepadKeys.Button.X).whenPressed(new SequentialComman
 ```
 
 Other options on `getGamepadButton(...)`: `whenReleased`, `whileHeld`, `toggleWhenPressed`.
-Buttons: `GamepadKeys.Button.A`, `B`, `X`, `Y`, `LEFT_BUMPER`, `RIGHT_BUMPER`, `DPAD_UP`,
+Buttons: `GamepadKeys.Button.CROSS`, `CIRCLE`, `SQUARE`, `TRIANGLE`, `LEFT_BUMPER`, `RIGHT_BUMPER`, `DPAD_UP`,
 `DPAD_DOWN`, `DPAD_LEFT`, `DPAD_RIGHT`, `BACK`, `START`, `LEFT_STICK_BUTTON`, `RIGHT_STICK_BUTTON`
-(the PlayStation names `CROSS`, `CIRCLE`, `SQUARE`, `TRIANGLE` also exist).
+(`BACK` is the PS SHARE button).
+
+**We drive with PlayStation controllers (decided 2026-11-22): use only the PlayStation names**, `gamepad1.cross`,
+`.circle`, `.square`, `.triangle` and `Button.CROSS`... (same physical buttons as A, B, X, Y). Never `gamepad1.a`/`b`/`x`/`y`
+or `Button.A`/`B`/`X`/`Y`: they still work on the robot, but the "Build" check (`scripts/check-button-names.sh`)
+fails the PR.
 
 The **last argument** of the commands (`robot.intake`) is the subsystem they use: two commands using
 the same subsystem never run at the same time, the new one interrupts the old one. Always pass it.
@@ -285,7 +309,7 @@ public class Lift extends SubsystemBase {
 3. In `robot/Robot.java`: add the field `public final Lift lift;`, create it in the constructor and
    add it to `registerSubsystem(...)`. **A subsystem that is not registered never gets its
    `periodic()` called.**
-4. Use it in the OpModes (buttons in `MainTeleOp`, steps in `MainAuto`).
+4. Use it in the OpModes (buttons in `MainTeleOp`, steps in the Auto).
 5. It shows up automatically in "System Check" (which tests every motor and servo in the configuration).
 
 For a mechanism with several states (an arm, a lift with set positions), use an `enum` of positions
@@ -296,7 +320,9 @@ in `periodic()`.
 
 ## 8. Autonomous and the handover to TeleOp
 
-- `MainAuto`: the alliance is chosen during INIT (X = blue, B = red). In `preRun()`, poses are created
+- Every OpMode picks the alliance during INIT with `util/AllianceChoice` (Square = blue, Circle = red; RED by default with an
+  "ALLIANCE NOT CHOSEN" warning, decided 2026-11-22). The match Auto is "A. Auto: far start"; `MainAuto` ("Old Auto
+  (placeholder)", group Test) is the first template. In `preRun()`, poses are created
   with `alliance.poses().of(x, y, degrees)` (blue-side coordinates) and the sequence is scheduled with
   `schedule(...)`.
 - Paths: `new FollowPathCommand(follower, Paths.line(a, b).linear(a, b))`, always with a time limit
@@ -306,16 +332,56 @@ in `periodic()`.
 - The Auto saves its pose and alliance to `MatchState` on every loop; the TeleOp reuses them if the
   Auto ran less than 3 minutes ago. `MatchState` (like every `static` field) is cleared when the app
   restarts and on every Sloth reload.
-- The poses currently in `MainAuto` are placeholders (`TODO`) to replace.
+- The poses in `MainAuto` are placeholders (`TODO`). An Auto must park before 30 s by the match clock (see
+  `FarStartAuto.PARK_START_BY_S` and `AUTO_END_S`), not by adding up time limits.
+
+### Using the Limelight (AprilTags) in an Auto or the TeleOp
+
+Built and tested on a test robot (branch `feat/apriltags`); **read `docs/AUTO-HANDOVER.md` before using it**: it
+lists what exists, what is verified, what is still a placeholder, and the traps. In short:
+
+- `robot.vision` (the Limelight), `robot.hives` (`isCellUp(cluster)`: our target cell is up and still, the
+  condition to shoot), `robot.aim` (`turnPower()` / `isAimed()`: how much to turn to face the up cell),
+  `robot.localizer` (corrects the Pinpoint's x and y from the tags by itself).
+- **An OpMode must call `robot.vision.start()` at START and `robot.vision.stop()` at the end**, and give the
+  alliance to `robot.aim` as well as to the drivetrain. `MainTeleOp` does this; `MainAuto` does not yet.
+- `HiveAim` only computes a number: the OpMode (or a command) passes `aim.turnPower()` to
+  `drivetrain.driveFieldCentric(...)`.
+- Never trust one tag alone (single tags are sometimes wrong); the code takes medians. Never shoot without having
+  seen the cell up: `NOT_SEEN` means "not up yet".
+- The camera mount (tilt, height, offsets) and all gains are placeholders until measured on the final robot.
+- Field frame for all tag code: Pedro, (0, 0) at the corner where the audience wall meets the red wall, +x toward
+  the blue wall, +y away from the audience, heading 0 toward the blue wall.
+- Tests: Vision Test, Tag Map Check, Hive State Test, Aim Test, Localization Test (group "Test").
+- **SolversLib's `SubsystemBase` registers every subsystem with the scheduler when it is created.** Creating a
+  subsystem is enough for its periodic() to run; to keep one from running, call
+  `CommandScheduler.getInstance().unregisterSubsystem(...)`. Calling periodic() by hand as well runs it twice.
+- **The tag fix never writes to the Pinpoint** (since 2026-11-22): `pedro/ShiftedLocalizer` wraps it and adds an x/y
+  shift in software (`Drivetrain.shiftPosition`). Writing a full pose every camera picture put back an old heading
+  (the far-start park ended 15 to 20 deg turned) and slowed the loop (20 to 39 ms). Use `setPose` only for a start
+  pose. Loop now: about 8 ms standing, 14 ms driving with the camera on ("Loop Check").
+- The Limelight is asked 50 times a second (`Vision.POLL_RATE_HZ`), its frame rate.
+
+## 8b. The far-start Auto and the Pinpoint test tools (2026-11-22)
+
+- "A. Auto: far start" (`opmodes/auto/FarStartAuto.java`): 8 in. ahead, `AimAndWaitForCell`, shoot (placeholder),
+  park in the LOADING ZONE. Writes a CSV log per run to `/sdcard/FIRST/biobuzz/` (pull it with
+  `adb pull /sdcard/FIRST/biobuzz`; the pulled folder is git-ignored). Tuned on the test robot only.
+- "Odometry Check" (half turns, checks the Pinpoint pod offsets) and "Path Check" (straight and turning moves, and a
+  replay of the Auto's moves) in `opmodes/test/`. Both showed the Pinpoint accurate to 0.2 in. and 0.1 deg.
+- "Loop Check" (`opmodes/test/LoopCheck.java`): drives back and forth and shows the time of each part of the loop,
+  with gamepad switches (camera, ask rate, tag processing, log, bulk reads).
+- After a deploy, check the new code really runs (for example new log columns): several test runs used old code.
 
 ---
 
 ## 9. Pedro Pathing: current state
 
-- `pedro/Constants.java` contains `TODO`s: until AutoTune has been run (Mecanum Tuner, then Pinpoint
-  Tuner, then Foresight Tuner, then Tests), `createFollower()` throws a clear exception.
-  **A. TeleOp and A. Auto therefore do not start before that tuning.** To test anything else, use
-  System Check or Sloth Test.
+- Pedro is tuned (AutoTune, PR #6, 2026-10-24): `pedro/Constants.java` has no `TODO` left. A. TeleOp and the Old Auto
+  start as long as every device `Robot` needs is in the active configuration (`frontLeft`, `frontRight`,
+  `backLeft`, `backRight`, `pinpoint`, `intake`, `limelight`). The two back distance sensors (`distanceLeft`,
+  `distanceRight`) are optional: without them A. TeleOp starts and the shot safety uses the position alone. To test one mechanism without the others, make
+  a test OpMode that builds only the subsystems it needs (see `opmodes/test/`).
 - A `@Tuner` method in `Tuning.java` must be `static`, take no arguments and return exactly
   `Procedure`, otherwise the app crashes at startup.
 - `Drivetrain.RED_DRIVER_FORWARD_DEG` (the Pedro heading of a robot moving away from the red driver)
@@ -374,6 +440,7 @@ On Windows: `.\gradlew.bat` instead of `./gradlew`.
 - Calling `follower.update()` anywhere other than `Drivetrain.periodic()`.
 - Putting `sleep()` or a waiting `while` loop in an OpMode.
 - Testing a button in `run()` to trigger a one-off action instead of using `GamepadEx`.
+- Using the Xbox button names (`gamepad1.a`, `Button.X`) instead of the PlayStation ones (`cross`, `square`).
 - Making a setting `final` (Panels can no longer change it) or forgetting `@Configurable`.
 - Adding a dependency anywhere other than the `dependencies` block of `TeamCode/build.gradle`
   (the `buildscript` block only accepts plugin `classpath` entries).

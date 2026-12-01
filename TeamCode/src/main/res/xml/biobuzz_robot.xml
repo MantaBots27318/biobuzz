@@ -13,6 +13,8 @@
       back later). It was on the Control Hub, I2C bus 2: put back
       <REV_VL53L0X_RANGE_SENSOR name="distanceRight" port="0" bus="2" /> inside the Control Hub to use it again.
       The two sensors have the same I2C address, so they can never share a bus.
+    Digital ports: restSwitchLeft (Expansion Hub, port 1) and restSwitchRight (Control Hub, port 1), the catapult's
+    rest switches (Shooting subsystem).
 -->
 <Robot type="FirstInspires-FTC">
     <LynxUsbDevice name="Control Hub Portal" serialNumber="(embedded)" parentModuleAddress="173">
