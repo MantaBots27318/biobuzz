@@ -419,6 +419,26 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
      loop in turn**; no cost elsewhere. Fallback if the loop is still too slow: a background thread.
    - Still open: see "Open questions".
 
+## Piece 14: the catapult in A. TeleOp (decided 2026-12-01, user)
+
+- The teammate's catapult (`subsystems/Shooting.java`, branch `shooting-test`) was checked by the user in the
+  Shooting PID Tuner on 2026-12-01: it homes, holds, shoots and comes back softly. Values copied from Panels:
+  `POWER` 1, `SHOOT_TIME_MS` 140, `HOME_POWER` 0.55.
+- **Homing at INIT** (user, "rule checked" with the team): the catapult motors may home and hold the arm at rest
+  during INIT. This changes the 2026-11-28 rule ("no driving or motors in INIT, servos may go to their start
+  position") for the catapult only: driving and other motors still do not move in INIT.
+- **Shot rule: wall safety only.** R1 fires when the wall safety says OK (or the bypass is held) and the catapult is
+  homed and at rest. Whether our HIVE cell is up stays the operator's call (shown on the Driver Hub).
+- **Buttons final:** gamepad 2 R1 = shoot, hold L1 = bypass (no longer placeholders).
+- **The catapult is required:** without its motors or rest switches in the configuration, A. TeleOp does not start
+  (unlike the FLOWER servo and the distance sensors, which are optional).
+- **Later the same day (user, Panels values):** `HOME_POWER` 0.85, `SHOOT_TIME_MS` 180, `RETURN_MAX_POWER` 0 (no
+  powered return: the arm comes back on its own and Cross homes it), intake `COLLECT_POWER` 0.5. **Pressing Cross
+  (gamepad 2) starts the intake and also homes the catapult** (not during the shot itself).
+- **A refused R1 rumbles gamepad 2 only (user, 2026-12-01).** Why: the driver felt rumbles while not pressing anything (the operator's refused shots); the driver's gamepad now rumbles only for go shoot.
+- Not in piece 14: the Autos (the teammate's new Auto will call `shoot()`), shot force by distance (BACKLOG, Later).
+- **Reworked 2026-12-01 (user, after a robot test):** no hold and no homing timeout. Cycle: Cross arms (drives down to the rest switches, then motors off) → R1 shoots (POWER for SHOOT_TIME_MS) → motors off → Cross again. R1 needs the catapult armed (a rest switch pressed). Pressing Cross did not bring the catapult down in the test before (no log, cause unknown). A. TeleOp now logs every loop and every button press (`teleop-*.csv`).
+
 ## New robot: Pinpoint tracked point = the robot's centre (2026-11-28, user)
 
 - Many Pinpoint and Pedro measurements come from the old robot. The tracked point becomes the **centre of the
@@ -515,7 +535,6 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
 
 - Shooting safety, TeleOp with no Auto before it (position unknown until a tag is seen): block shooting, or allow
   it with a warning? The user decides by 2026-11-29.
-- Shooting safety: which gamepad 2 buttons shoot and hold the bypass (a bumper).
 - Confirm the "telling when a HIVE has finished tipping" idea above once we see real readings.
 - Where to mount the Limelight (it must look up at the tags). Angle: start at 45º (see Decisions).
 

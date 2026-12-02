@@ -69,6 +69,10 @@
 
 ## Later
 
+- **Shot force by distance to the HIVE (user, 2026-12-01: after the competition).** Today every catapult shot is
+  the same (`Shooting.POWER` for `SHOOT_TIME_MS`), which suits go shoot (always the same spot, 12 in. off the wall)
+  but not shots from elsewhere. Idea: a "distance → power" table filled in by shooting from 3 or 4 distances on the
+  field; the robot knows its distance to the HIVE from the Pinpoint and the tags. Needs field time to fill in.
 - **Add the right distance sensor back (user, 2026-11-29: crunch time, later).** The hub could not talk to it on the
   Control Hub's I2C bus 2 ("Error communicating", 240 ms per read). First: restart with it plugged in, check the
   socket label, swap cables with the left one. Then put its line back in `res/xml/biobuzz_robot.xml` (the comment

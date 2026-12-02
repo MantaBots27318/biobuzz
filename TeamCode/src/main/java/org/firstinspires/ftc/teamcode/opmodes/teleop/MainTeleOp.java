@@ -6,6 +6,7 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.seattlesolvers.solverslib.command.Command;
 import com.seattlesolvers.solverslib.command.CommandOpMode;
@@ -22,6 +23,7 @@ import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.subsystems.ShotSafety;
 import org.firstinspires.ftc.teamcode.util.Alliance;
 import org.firstinspires.ftc.teamcode.util.AllianceChoice;
+import org.firstinspires.ftc.teamcode.util.CsvLog;
 import org.firstinspires.ftc.teamcode.util.LoopTimer;
 import org.firstinspires.ftc.teamcode.util.MatchState;
 import org.firstinspires.ftc.teamcode.util.StartHeadingChoice;
@@ -33,7 +35,7 @@ import org.firstinspires.ftc.teamcode.vision.WallSafetyLogic;
 @Configurable
 @TeleOp(name = "A. TeleOp", group = "Match")
 public class MainTeleOp extends CommandOpMode {
-    // Gamepad 2 placeholders until the co-coder's mechanism list is final. The buttons are read at INIT
+    // Gamepad 2: R1 fires the catapult, hold L1 to bypass the wall safety. The buttons are read at INIT
     public static GamepadKeys.Button SHOOT_BUTTON = GamepadKeys.Button.RIGHT_BUMPER;
     // Hold it to shoot even when the safety says no (for when the position is wrong)
     public static GamepadKeys.Button BYPASS_BUTTON = GamepadKeys.Button.LEFT_BUMPER;
@@ -56,6 +58,7 @@ public class MainTeleOp extends CommandOpMode {
     private boolean goShootBlocked;
     private final ElapsedTime shotTimer = new ElapsedTime();
     private boolean shotShown;
+    private String shotText = "";
     private final AllianceChoice choice = new AllianceChoice();
     private final StartHeadingChoice headingChoice = new StartHeadingChoice();
     private Alliance alliance = AllianceChoice.DEFAULT;
@@ -65,11 +68,28 @@ public class MainTeleOp extends CommandOpMode {
     private String headingSource = "";
     private final LoopTimer loopTimer = new LoopTimer();
 
+    // Log of every run: one row per loop, with every button held and pressed (teleop-*.csv)
+    private static final String[] BUTTON_NAMES = {"CROSS", "CIRCLE", "SQUARE", "TRIANGLE", "DPAD_UP", "DPAD_DOWN",
+            "DPAD_LEFT", "DPAD_RIGHT", "L1", "R1", "SHARE", "OPTIONS", "PS", "L3", "R3", "TOUCHPAD"};
+    private final CsvLog log = new CsvLog();
+    private final ElapsedTime logClock = new ElapsedTime();
+    private long lastRowNs;
+    private int lastHeld1, lastHeld2;
+    // What the last R1 press did, written once into the next row
+    private String shotResult = "";
+    private String driveMode = "init";
+
     @Override
     public void initialize() {
         telemetry = TelemetryUtil.withPanels(telemetry);
         reset();
         robot = new Robot(hardwareMap);
+        logClock.reset();
+        log.open("teleop", "time_ms,phase,loop_ms,g1_held,g2_held,pressed,"
+                + "g1_lx,g1_ly,g1_rx,g1_ry,g1_lt,g1_rt,g2_lx,g2_ly,g2_rx,g2_ry,g2_lt,g2_rt,"
+                + "catapult_state,armed,switch_left,switch_right,catapult_pos,catapult_power,shot_result,"
+                + "safety_status,safety_gap_in,bypass_held,intake_cmd,flower,"
+                + "pose_x,pose_y,heading_deg,pose_trusted,drive_mode,go_shoot,limelight,battery_v");
 
         // If an Auto just ran, reuse its alliance and pose
         poseFromAuto = MatchState.isFresh();
@@ -90,9 +110,11 @@ public class MainTeleOp extends CommandOpMode {
         driver.getGamepadButton(GamepadKeys.Button.TRIANGLE)
                 .whenPressed(new InstantCommand(() -> fieldCentricWanted = !fieldCentricWanted));
 
-        // Operator: the intake runs while the button is held
+        // Operator: the intake runs while the button is held. Pressing it also arms the catapult (it drives down to
+        // the rest switches, then the motors go off); arm() ignores the press during the shot itself
         operator.getGamepadButton(GamepadKeys.Button.CROSS)
-                .whenHeld(new StartEndCommand(robot.intake::collect, robot.intake::stop, robot.intake));
+                .whenHeld(new StartEndCommand(robot.intake::collect, robot.intake::stop, robot.intake))
+                .whenPressed(robot.shooting::arm);
         operator.getGamepadButton(GamepadKeys.Button.CIRCLE)
                 .whenHeld(new StartEndCommand(robot.intake::eject, robot.intake::stop, robot.intake));
         // Operator: each press moves the FLOWER intake servo to its other position
@@ -102,7 +124,10 @@ public class MainTeleOp extends CommandOpMode {
         // Servos go to their start position during INIT
         robot.flower.stow();
 
-        // Operator: shoot is a placeholder (no shooter yet); the wall safety decides, the bypass overrides it
+        // The catapult arms during INIT (its periodic() is called by hand in initialize_loop())
+        robot.shooting.arm();
+
+        // Operator: shoot fires the catapult when it is armed; the wall safety decides, the bypass overrides it
         operator.getGamepadButton(SHOOT_BUTTON).whenPressed(this::shoot);
 
         // Driver: while held, drive to the shoot spot of our half and aim. Letting go cancels it at once
@@ -121,6 +146,11 @@ public class MainTeleOp extends CommandOpMode {
         choice.update(gamepad1);
         alliance = choice.get();
         telemetry.addLine(choice.line());
+        // The scheduler does not run in INIT: this clears the bulk cache and runs the catapult once
+        robot.catapultInitLoop();
+        telemetry.addData("Catapult", catapultLine());
+        telemetry.addData("Log", log.getStatus());
+        writeLogRow("init");
         if (poseFromAuto) {
             telemetry.addData("Pose", "taken from the Auto");
         } else if (robot.localizer.hasTeleOpStart()) {
@@ -134,6 +164,8 @@ public class MainTeleOp extends CommandOpMode {
 
     @Override
     public void preRun() {
+        // Not armed and not driving down (INIT arming was interrupted): try once more
+        if (!robot.shooting.isArmed() && !robot.shooting.isArming()) robot.shooting.arm();
         robot.drivetrain.setAlliance(alliance);
         robot.aim.setAlliance(alliance);
         robot.vision.start();
@@ -165,6 +197,7 @@ public class MainTeleOp extends CommandOpMode {
     public void run() {
         if (headingSource.isEmpty() && robot.localizer.isHeadingKnown()) headingSource = "the tags";
         boolean fieldCentric = fieldCentricWanted && robot.localizer.isHeadingKnown();
+        driveMode = fieldCentric ? "field" : "robot";
 
         // The gamepad axes are inverted relative to Pedro's frame, hence the minus signs.
         // Set the input before super.run() so follower.update() applies it in the same loop.
@@ -186,6 +219,7 @@ public class MainTeleOp extends CommandOpMode {
                 : fieldCentricWanted ? "ROBOT-CENTRIC (field-centric waits for the heading: show a tag)"
                 : "ROBOT-CENTRIC (Triangle to switch)");
         telemetry.addData("Heading", headingSource.isEmpty() ? "UNKNOWN" : "from " + headingSource);
+        telemetry.addData("Catapult", catapultLine());
         telemetry.addData("Loop", "%.0f Hz", loopTimer.hz());
         telemetry.addData("Battery", "%.1f V", robot.battery.volts());
         // The Pinpoint keeps counting between OpModes, so an unknown position would show the last run's numbers
@@ -202,7 +236,7 @@ public class MainTeleOp extends CommandOpMode {
         if (!sensorNotes.isEmpty()) telemetry.addLine(sensorNotes);
         telemetry.addData("Sensor read", "%.1f ms (worst %.1f)", robot.shotSafety.sensorReadMs(),
                 robot.shotSafety.worstSensorReadMs());
-        if (shotShown && shotTimer.milliseconds() < SHOT_SHOWN_MS) telemetry.addLine("SHOT (placeholder)");
+        if (shotShown && shotTimer.milliseconds() < SHOT_SHOWN_MS) telemetry.addLine(shotText);
         if (goShoot.isScheduled()) {
             telemetry.addData("Go shoot", goShootBlocked ? "POSITION NOT KNOWN: not driving, aiming only (let a tag in)"
                     : goShootReadyShown ? "aimed" : "driving or aiming");
@@ -210,33 +244,106 @@ public class MainTeleOp extends CommandOpMode {
         telemetry.addData("Aim", "%s, error %.1f deg%s", robot.aim.getTargetName(), robot.aim.getErrorDeg(),
                 robot.aim.isAimed() ? " (aimed)" : "");
         telemetry.addData("Flower intake", robot.flower.status());
+        telemetry.addData("Log", log.getStatus());
         telemetry.update();
+        writeLogRow("run");
     }
 
     @Override
     public void end() {
         robot.vision.stop();
+        log.close();
     }
 
     private boolean isBypassHeld() {
         return operator.getGamepadButton(BYPASS_BUTTON).get();
     }
 
-    /** The shot is a placeholder: a line on the Driver Hub. A refused shot rumbles both controllers. */
+    /** The catapult state for the Driver Hub. */
+    private String catapultLine() {
+        if (robot.shooting.isShooting()) return "shooting";
+        if (robot.shooting.isArming()) return "arming (driving down)";
+        return robot.shooting.isArmed() ? "ARMED" : "NOT ARMED: press Cross";
+    }
+
+    /** Fires the catapult. A refused shot rumbles the operator's gamepad (only the one who pressed R1) and says why on the Driver Hub. */
     private void shoot() {
-        if (isBypassHeld() || robot.shotSafety.isSafe()) {
-            shotShown = true;
-            shotTimer.reset();
+        if (!robot.shooting.isArmed()) {
+            gamepad2.rumble(REFUSED_RUMBLE_MS);
+            String text = robot.shooting.isShooting() ? "CATAPULT SHOOTING"
+                    : robot.shooting.isArming() ? "CATAPULT ARMING" : "CATAPULT NOT ARMED: press Cross";
+            showShot(text);
+            shotResult = "refused: " + text;
+        } else if (isBypassHeld() || robot.shotSafety.isSafe()) {
+            robot.shooting.shoot();
+            showShot("SHOT");
+            shotResult = isBypassHeld() ? "SHOT (bypass)" : "SHOT";
         } else if (robot.shotSafety.status() == ShotSafety.Status.POSITION_UNKNOWN) {
-            rumbleBoth(UNKNOWN_RUMBLE_MS);
+            gamepad2.rumble(UNKNOWN_RUMBLE_MS);
+            shotResult = "refused: position unknown";
         } else {
-            rumbleBoth(REFUSED_RUMBLE_MS);
+            gamepad2.rumble(REFUSED_RUMBLE_MS);
+            shotResult = "refused: too close to a wall";
         }
     }
 
-    private void rumbleBoth(int ms) {
-        gamepad1.rumble(ms);
-        gamepad2.rumble(ms);
+    private static int heldMask(Gamepad g) {
+        boolean[] b = {g.cross, g.circle, g.square, g.triangle, g.dpad_up, g.dpad_down, g.dpad_left, g.dpad_right,
+                g.left_bumper, g.right_bumper, g.share, g.options, g.ps, g.left_stick_button, g.right_stick_button,
+                g.touchpad};
+        int mask = 0;
+        for (int i = 0; i < b.length; i++) if (b[i]) mask |= 1 << i;
+        return mask;
+    }
+
+    private static void appendNames(StringBuilder out, int mask, String prefix) {
+        for (int i = 0; i < BUTTON_NAMES.length; i++) {
+            if ((mask & (1 << i)) == 0) continue;
+            if (out.length() > 0) out.append(' ');
+            out.append(prefix).append(BUTTON_NAMES[i]);
+        }
+    }
+
+    private static double r2(double v) {
+        return Math.round(v * 100) / 100.0;
+    }
+
+    /** One row per loop. Cheap on purpose: the text is built only from two bit masks. */
+    private void writeLogRow(String phase) {
+        long now = System.nanoTime();
+        double loopMs = lastRowNs == 0 ? 0 : (now - lastRowNs) / 1e6;
+        lastRowNs = now;
+        int held1 = heldMask(gamepad1), held2 = heldMask(gamepad2);
+        StringBuilder h1 = new StringBuilder(), h2 = new StringBuilder(), pressed = new StringBuilder();
+        appendNames(h1, held1, "");
+        appendNames(h2, held2, "");
+        appendNames(pressed, held1 & ~lastHeld1, "g1:");
+        appendNames(pressed, held2 & ~lastHeld2, "g2:");
+        lastHeld1 = held1;
+        lastHeld2 = held2;
+        Pose pose = robot.drivetrain.pose();
+        boolean poseOk = pose != null;
+        String intakeCmd = gamepad2.cross ? "collect" : gamepad2.circle ? "eject" : "off";
+        log.row(Math.round(logClock.milliseconds()), phase, r2(loopMs),
+                h1, h2, pressed,
+                r2(gamepad1.left_stick_x), r2(gamepad1.left_stick_y), r2(gamepad1.right_stick_x),
+                r2(gamepad1.right_stick_y), r2(gamepad1.left_trigger), r2(gamepad1.right_trigger),
+                r2(gamepad2.left_stick_x), r2(gamepad2.left_stick_y), r2(gamepad2.right_stick_x),
+                r2(gamepad2.right_stick_y), r2(gamepad2.left_trigger), r2(gamepad2.right_trigger),
+                robot.shooting.stateName(), robot.shooting.isArmed(), robot.shooting.leftSwitchPressed(),
+                robot.shooting.rightSwitchPressed(), r2(robot.shooting.position()), r2(robot.shooting.power()),
+                shotResult, robot.shotSafety.status(), r2(robot.shotSafety.gapIn()), isBypassHeld(), intakeCmd,
+                robot.flower.status(),
+                poseOk ? r2(pose.x()) : "", poseOk ? r2(pose.y()) : "",
+                poseOk ? r2(Math.toDegrees(pose.heading())) : "", robot.localizer.isPoseTrusted(), driveMode,
+                goShoot != null && goShoot.isScheduled(), robot.vision.isConnected(), r2(robot.battery.volts()));
+        shotResult = "";
+    }
+
+    private void showShot(String text) {
+        shotText = text;
+        shotShown = true;
+        shotTimer.reset();
     }
 
     /** The shoot spot of the half the robot is in, as a path from where it is now. */

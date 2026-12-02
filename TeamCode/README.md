@@ -69,10 +69,10 @@ We drive with PlayStation controllers, so buttons go by their PlayStation names:
 | 1 (driver) | Hold LEFT_BUMPER (L1) | Go shoot: drives to the shoot spot of the half of the field the robot is in (back edge 12 in. off the wall, in line with our HIVE, facing it), then turns to aim if a tag is in view; one short rumble when aimed. Letting go stops it and the sticks drive again. With the position not known yet (no Auto before, no tag seen), it does not drive: long rumble, it only aims |
 | 1 (driver) | Square / Circle during init | Choose the blue / red alliance |
 | 1 (driver) | D-pad during init (TeleOp with no Auto before it) | Which way the robot faces, from the driver's view: Up = away from me, Left = my left, Down = toward me, Right = my right. Nothing pressed: the tags set the heading |
-| 2 (operator) | Hold Cross | Intake: collect |
+| 2 (operator) | Hold Cross | Intake: collect (half power). Pressing it also arms the catapult: it drives down to its rest switches, then motors off |
 | 2 (operator) | Hold Circle | Intake: eject |
-| 2 (operator) | RIGHT_BUMPER (R1), placeholder | Shoot (only a "SHOT (placeholder)" line for 1 s for now). Refused with a short rumble on both gamepads if a back corner is or will be less than 10 in. from a wall; long rumble on both if the position is unknown |
-| 2 (operator) | Hold LEFT_BUMPER (L1), placeholder | Bypass: the wall safety is off while held (when the position is wrong) |
+| 2 (operator) | RIGHT_BUMPER (R1) | Shoot: fires the catapult only when it is armed (a rest switch pressed; it arms during INIT). Refused with a short rumble on gamepad 2 only and "CATAPULT NOT ARMED: press Cross" otherwise. After a shot the motors are off until Cross arms it again. Also refused (short rumble) if a back corner is or will be less than 10 in. from a wall; long rumble on gamepad 2 if the position is unknown. The driver's gamepad never rumbles for R1 |
+| 2 (operator) | Hold LEFT_BUMPER (L1) | Bypass: the wall safety is off while held (when the position is wrong) |
 | 2 (operator) | Press Square | FLOWER intake servo: switch between stowed and the FLOWER position (stowed at INIT) |
 
 ## Rules
@@ -170,3 +170,6 @@ git merge upstream/master
 
 Change the versions in `TeamCode/build.gradle`. For Pedro, also run `scripts/update-pedro-procedures.sh` to
 refresh `pedro/procedures/` from the [Quickstart](https://github.com/Pedro-Pathing/Quickstart).
+
+
+A. TeleOp writes a log of every run, `teleop-*.csv`, to `/sdcard/FIRST/biobuzz/` on the Control Hub: one row per loop with every button held and pressed on both gamepads, the catapult, the shot safety and the pose. Pull it with `adb pull /sdcard/FIRST/biobuzz`.

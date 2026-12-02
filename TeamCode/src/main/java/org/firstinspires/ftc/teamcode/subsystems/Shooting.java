@@ -4,7 +4,6 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
-import com.qualcomm.robotcore.util.Range;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 
@@ -16,12 +15,12 @@ import org.firstinspires.ftc.teamcode.robot.HardwareNames;
  * Positions are encoder ticks of the left motor, 0 = resting position (catapult down),
  * positive = towards the shot. Positive power must move the encoder in the positive direction.
  * Two switches at the bottom of the robot are pressed by the catapult at the right rest position:
- * when at least one of them is pressed, the catapult is at rest, and the encoder is set to 0.
+ * when at least one of them is pressed, the catapult is armed (ready to shoot).
  *
- * Sequence: home() goes down gently until a switch is pressed -> a PID holds the catapult at rest
- * all the time -> shoot() pushes at POWER for SHOOT_TIME_MS -> the catapult is stopped by the bar
- * at the top -> the target then slides down to rest at a limited speed, so it does not slam on the
- * floor, until a switch is pressed -> the PID holds it at rest again.
+ * Cycle: arm() (Cross) drives down at ARM_POWER until a switch is pressed, then the motors are off
+ * -> shoot() (R1) pushes at POWER for SHOOT_TIME_MS, then the motors are off and the arm stays
+ * wherever it ends up -> arm() again. There is no holding and no PID: with the motors off the
+ * springs and the switches do the work (rework 2026-12-01, after the first robot test).
  *
  * periodic() runs all of this, so the subsystem must be registered in Robot.
  */
@@ -31,30 +30,15 @@ public class Shooting extends SubsystemBase {
     public static double POWER = 1;
     /** True when the encoder counts down while the catapult moves towards the shot. */
     public static boolean ENCODER_REVERSED = true;
-    public static double SHOOT_TIME_MS = 160;
+    public static double SHOOT_TIME_MS = 180;
 
-    // Position PID (ticks -> power). Start with kP only, then add kD to damp, kI only if needed
-    public static double KP = 0.1;
-    public static double KI = 0.0;
-    public static double KD = 0.0;
-    /** Constant power added while holding, to fight the springs (negative if they pull up). */
-    public static double HOLD_FEEDFORWARD = -2.0;
-    public static double HOLD_MAX_POWER = 0.56;
-
-    // Return to rest: the target slides down instead of jumping, which gives a soft landing
-    public static double RETURN_SPEED_TICKS_PER_S = 300;
-    public static double RETURN_MAX_POWER = 0.3;
-    /** The catapult counts as at rest within this many ticks of 0. */
-    public static double REST_TOLERANCE_TICKS = 10;
-
-    // Homing: drives down gently until a rest switch is pressed
-    public static double HOME_POWER = 0.65;
-    public static double HOME_TIMEOUT_MS = 4000;
+    // Arming: drives down gently until a rest switch is pressed (no timeout: the driver can stop it)
+    public static double ARM_POWER = 0.85;
 
     /** Most switches read false when pressed. Set to true if yours read true when pressed. */
     public static boolean SWITCH_PRESSED_WHEN_HIGH = false;
 
-    private enum State { OFF, HOMING, HOLDING, SHOOTING, RETURNING }
+    private enum State { OFF, ARMING, SHOOTING }
 
     private final MotorEx leftMotor;
     private final MotorEx rightMotor;
@@ -63,10 +47,7 @@ public class Shooting extends SubsystemBase {
     private final ElapsedTime timer = new ElapsedTime();     // time in the current state
     private final ElapsedTime loopTimer = new ElapsedTime(); // time since the last periodic()
     private State state = State.OFF;
-    private boolean homed = false;
     private int zeroOffset = 0;
-    private double target = 0;
-    private double integral = 0;
     private double lastPosition = 0;
     private double velocity = 0; // ticks per second
     private double lastPower = 0;
@@ -87,54 +68,45 @@ public class Shooting extends SubsystemBase {
         lastPosition = position();
     }
 
-    /** Finds the rest position: goes down gently until a switch is pressed, calls that 0, then holds it. */
-    public void home() {
-        if(state == State.HOLDING)
-            return;
+    /**
+     * Arms the catapult: if a rest switch is already pressed it stays off (already armed), otherwise it
+     * drives down until one is. Ignored while shooting, which it would cut short.
+     */
+    public void arm() {
+        if (state == State.SHOOTING) return;
         readSwitches();
-        if (restSwitchPressed())
+        if (restSwitchPressed()) {
             zeroHere();
-        else 
-            enter(State.HOMING);
+            enter(State.OFF);
+            setPower(0);
+        } else {
+            enter(State.ARMING);
+        }
     }
 
-    /** Calls the current position 0 (rest) and holds it. Also used when a switch is pressed. */
-    public void zeroHere() {
-        zeroOffset = leftMotor.getCurrentPosition(); // the raw reading here is now 0
-        lastPosition = 0;
-        homed = true;
-        target = 0;
-        enter(State.HOLDING);
-    }
-
-    /** Shoots for SHOOT_TIME_MS, then comes back to rest by itself. Ignored until homed. */
+    /** Shoots for SHOOT_TIME_MS, then the motors go off. Ignored unless armed. */
     public void shoot() {
-        if (!homed || state == State.HOMING) return;
+        if (!isArmed()) return;
         enter(State.SHOOTING);
     }
 
-    /** Goes back to rest now, softly, without shooting. Ignored until homed. */
-    public void returnToRest() {
-        if (!homed || state == State.HOMING) return;
-        startReturn();
-    }
-
-    /** Motors off. The springs are no longer held: use only to stop everything. */
+    /** Motors off, also cancels arming. */
     public void stop() {
         enter(State.OFF);
         setPower(0);
     }
 
-    public boolean isHomed() {
-        return homed;
+    /** True when the motors are off and a rest switch is pressed right now: the only way a shot may start. */
+    public boolean isArmed() {
+        return state == State.OFF && restSwitchPressed();
     }
 
-    public boolean isBusy() {
-        return state == State.HOMING || state == State.SHOOTING || state == State.RETURNING;
+    public boolean isArming() {
+        return state == State.ARMING;
     }
 
-    public boolean atRest() {
-        return homed && Math.abs(position()) <= REST_TOLERANCE_TICKS;
+    public boolean isShooting() {
+        return state == State.SHOOTING;
     }
 
     /** True when at least one of the two rest switches is pressed (OR), as read this loop. */
@@ -149,6 +121,14 @@ public class Shooting extends SubsystemBase {
 
     public int rightPressCount() {
         return rightPressCount;
+    }
+
+    public boolean leftSwitchPressed() {
+        return leftPressed;
+    }
+
+    public boolean rightSwitchPressed() {
+        return rightPressed;
     }
 
     /** Diagnostics: how often periodic() runs. A low value means short presses can be missed. */
@@ -169,11 +149,6 @@ public class Shooting extends SubsystemBase {
         return state.name().toLowerCase();
     }
 
-    /** For tuning and telemetry. */
-    public double target() {
-        return target;
-    }
-
     public double velocity() {
         return velocity;
     }
@@ -182,7 +157,7 @@ public class Shooting extends SubsystemBase {
         return lastPower;
     }
 
-    /** Ticks from the rest position (0). */
+    /** Ticks from the last place a rest switch was found pressed while arming (0). */
     public double position() {
         double ticks = leftMotor.getCurrentPosition() - zeroOffset;
         return ENCODER_REVERSED ? -ticks : ticks;
@@ -199,39 +174,31 @@ public class Shooting extends SubsystemBase {
         lastPosition = position;
 
         switch (state) {
-            case HOMING:
+            case ARMING:
                 if (restSwitchPressed()) {
                     zeroHere();
-                } else if (timer.milliseconds() >= HOME_TIMEOUT_MS) {
-                    stop(); // never found the switches: do not keep pushing
+                    enter(State.OFF);
+                    setPower(0);
                 } else {
-                    setPower(-HOME_POWER);
+                    setPower(-ARM_POWER);
                 }
                 break;
             case SHOOTING:
                 setPower(POWER);
-                if (timer.milliseconds() >= SHOOT_TIME_MS) startReturn();
-                break;
-            case RETURNING:
-                // A switch pressed means the catapult is at rest: stop here and hold
-                if (restSwitchPressed()) {
-                    zeroHere();
-                    break;
+                if (timer.milliseconds() >= SHOOT_TIME_MS) {
+                    enter(State.OFF);
+                    setPower(0);
                 }
-                // The target slides towards 0 at a limited speed, the PID follows it
-                double step = RETURN_SPEED_TICKS_PER_S * dt;
-                if (Math.abs(target) <= step) target = 0;
-                else target -= Math.signum(target) * step;
-                setPower(pid(position, dt, RETURN_MAX_POWER));
-                if (target == 0 && Math.abs(position) <= REST_TOLERANCE_TICKS) enter(State.HOLDING);
-                break;
-            case HOLDING:
-                target = 0;
-                setPower(pid(position, dt, HOLD_MAX_POWER));
                 break;
             default:
                 break;
         }
+    }
+
+    /** Calls the current position 0 (rest). Only for telemetry: nothing is controlled from it. */
+    private void zeroHere() {
+        zeroOffset = leftMotor.getCurrentPosition(); // the raw reading here is now 0
+        lastPosition = 0;
     }
 
     private void readSwitches() {
@@ -242,21 +209,6 @@ public class Shooting extends SubsystemBase {
         rightPressed = rightRaw == SWITCH_PRESSED_WHEN_HIGH;
         if (leftPressed && !wasLeft) leftPressCount++;
         if (rightPressed && !wasRight) rightPressCount++;
-    }
-
-    private void startReturn() {
-        // Start from where the catapult really is (against the bar), not from a far-away target
-        target = position();
-        integral = 0;
-        enter(State.RETURNING);
-    }
-
-    private double pid(double position, double dt, double maxPower) {
-        double error = target - position;
-        integral = KI == 0 ? 0 : Range.clip(integral + error * dt, -maxPower / KI, maxPower / KI);
-        // Derivative on the measurement (not the error), so a moving target does not kick the output
-        double output = KP * error + KI * integral - KD * velocity + HOLD_FEEDFORWARD;
-        return Range.clip(output, -maxPower, maxPower);
     }
 
     private void enter(State newState) {

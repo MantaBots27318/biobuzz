@@ -11,17 +11,15 @@ import org.firstinspires.ftc.teamcode.subsystems.Shooting;
 import org.firstinspires.ftc.teamcode.util.TelemetryUtil;
 
 /**
- * Tuning bench for the catapult (Shooting): runs the subsystem on its own and shows everything
- * needed to tune it. Change the values live in Panels (Shooting: KP, KD, HOLD_FEEDFORWARD...),
- * and graph position / target / power there.
+ * Bench for the catapult (Shooting): runs the subsystem on its own and shows its state, switches and
+ * motor readings. Change POWER, SHOOT_TIME_MS and ARM_POWER live in Panels.
  *
- * Gamepad 1 (PS5): Cross = home (go down to the rest switches), Circle = shoot (then soft return),
- * Square = return to rest, Triangle = motors off (emergency stop).
+ * Gamepad 1 (PS5): Cross = arm (drives down to the rest switches, then motors off), Circle = shoot
+ * (only when armed), Triangle = motors off (emergency stop).
  *
- * Tuning order: see the steps in the README / the chat. Always start with a low RETURN_MAX_POWER,
- * and check the encoder sign first (push the catapult by hand towards the shot: position must go up).
+ * Check the encoder sign first (push the catapult by hand towards the shot: position must go up).
  */
-@TeleOp(name = "Shooting PID Tuner", group = "Test")
+@TeleOp(name = "Shooting Bench", group = "Test")
 public class ShootingPidTuner extends CommandOpMode {
     private Shooting shooting;
 
@@ -33,9 +31,8 @@ public class ShootingPidTuner extends CommandOpMode {
         CommandScheduler.getInstance().registerSubsystem(shooting);
 
         GamepadEx pad = new GamepadEx(gamepad1);
-        pad.getGamepadButton(GamepadKeys.Button.CROSS).whenPressed(new InstantCommand(shooting::home, shooting));
+        pad.getGamepadButton(GamepadKeys.Button.CROSS).whenPressed(new InstantCommand(shooting::arm, shooting));
         pad.getGamepadButton(GamepadKeys.Button.CIRCLE).whenPressed(new InstantCommand(shooting::shoot, shooting));
-        pad.getGamepadButton(GamepadKeys.Button.SQUARE).whenPressed(new InstantCommand(shooting::returnToRest, shooting));
         pad.getGamepadButton(GamepadKeys.Button.TRIANGLE).whenPressed(new InstantCommand(shooting::stop, shooting));
     }
 
@@ -44,17 +41,15 @@ public class ShootingPidTuner extends CommandOpMode {
         super.run();
 
         telemetry.addData("State", shooting.stateName());
-        telemetry.addData("Homed", shooting.isHomed());
+        telemetry.addData("Armed", shooting.isArmed());
         telemetry.addData("Switches", shooting.switchesName());
         telemetry.addData("Presses seen", "left %d, right %d", shooting.leftPressCount(), shooting.rightPressCount());
         telemetry.addData("Loop", "%.0f Hz", shooting.loopHz());
         telemetry.addData("Position (ticks)", "%.0f", shooting.position());
-        telemetry.addData("Target (ticks)", "%.0f", shooting.target());
-        telemetry.addData("Error (ticks)", "%.0f", shooting.target() - shooting.position());
         telemetry.addData("Velocity (ticks/s)", "%.0f", shooting.velocity());
         telemetry.addData("Power", "%.2f", shooting.power());
         telemetry.addLine();
-        telemetry.addLine("Cross: home   Circle: shoot   Square: return to rest   Triangle: motors off");
+        telemetry.addLine("Cross: arm   Circle: shoot   Triangle: motors off");
         telemetry.update();
     }
 }

@@ -99,12 +99,13 @@ teamcode/
 │   ├── teleop/MainTeleOp.java   "A. TeleOp": the match TeleOp
 │   ├── auto/FarStartAuto.java   "A. Auto: far start": the match Auto, one for both alliances
 │   ├── auto/MainAuto.java       "Old Auto (placeholder)", group Test: the first template, placeholder poses
-│   └── test/                    SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors), PinpointCheck (pod status, sockets, directions)
+│   └── test/                    ShootingPidTuner ("Shooting Bench": arm, shoot, stop the catapult), ShootingTest (catapult test), SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors), PinpointCheck (pod status, sockets, directions)
 ├── subsystems/                  1 class = 1 mechanism
 │   ├── Drivetrain.java          drivetrain (holds the Pedro Follower)
 │   ├── Intake.java              example mechanism, the template to copy
 │   ├── FlowerIntake.java        the FLOWER intake servo: stowed or FLOWER position (optional, stowed at INIT)
 │   ├── Vision.java              the Limelight: AprilTags in view
+│   ├── Shooting.java            the catapult: arm() drives down to the rest switches then motors off, shoot() when armed, no hold (required in Robot)
 │   ├── Hives.java               which CELL of each HIVE is up (from the tags)
 │   ├── HiveAim.java             how much to turn to face the up CELL (Limelight only)
 │   ├── TagLocalizer.java        nudges the Pinpoint x and y toward what the tags say
@@ -209,7 +210,7 @@ Our OpModes extend `CommandOpMode`:
 | Method | When | What goes in it |
 |---|---|---|
 | `initialize()` | once, at INIT | `withPanels`, `reset()`, `new Robot(...)`, button bindings |
-| `initialize_loop()` | in a loop during INIT | alliance selection, display. No driving or motors; servos may go to their start position (decided 2026-11-28) |
+| `initialize_loop()` | in a loop during INIT | alliance selection, display. No driving or intake; servos may go to their start position (decided 2026-11-28). The catapult may arm during INIT (decided 2026-12-01): the scheduler does not run in INIT, so the OpMode calls `robot.catapultInitLoop()` each loop (clears the bulk cache, runs the catapult) |
 | `preRun()` | once, at START | set the starting pose, schedule the Auto's sequence |
 | `run()` | in a loop after START | continuous inputs (sticks), then `super.run()`, then telemetry |
 
@@ -367,6 +368,8 @@ lists what exists, what is verified, what is still a placeholder, and the traps.
 - "A. Auto: far start" (`opmodes/auto/FarStartAuto.java`): 8 in. ahead, `AimAndWaitForCell`, shoot (placeholder),
   park in the LOADING ZONE. Writes a CSV log per run to `/sdcard/FIRST/biobuzz/` (pull it with
   `adb pull /sdcard/FIRST/biobuzz`; the pulled folder is git-ignored). Tuned on the test robot only.
+- "A. TeleOp" also writes `teleop-*.csv` there (2026-12-01): one row per loop, in INIT and after START, with every
+  button held and newly pressed on both gamepads, the catapult, the shot safety, the pose and the battery.
 - "Odometry Check" (half turns, checks the Pinpoint pod offsets) and "Path Check" (straight and turning moves, and a
   replay of the Auto's moves) in `opmodes/test/`. Both showed the Pinpoint accurate to 0.2 in. and 0.1 deg.
 - "Loop Check" (`opmodes/test/LoopCheck.java`): drives back and forth and shows the time of each part of the loop,
@@ -379,7 +382,7 @@ lists what exists, what is verified, what is still a placeholder, and the traps.
 
 - Pedro is tuned (AutoTune, PR #6, 2026-10-24): `pedro/Constants.java` has no `TODO` left. A. TeleOp and the Old Auto
   start as long as every device `Robot` needs is in the active configuration (`frontLeft`, `frontRight`,
-  `backLeft`, `backRight`, `pinpoint`, `intake`, `limelight`). The two back distance sensors (`distanceLeft`,
+  `backLeft`, `backRight`, `pinpoint`, `intake`, `limelight`, `shooterLeft`, `shooterRight`, `restSwitchLeft`, `restSwitchRight`). The two back distance sensors (`distanceLeft`,
   `distanceRight`) are optional: without them A. TeleOp starts and the shot safety uses the position alone. To test one mechanism without the others, make
   a test OpMode that builds only the subsystems it needs (see `opmodes/test/`).
 - A `@Tuner` method in `Tuning.java` must be `static`, take no arguments and return exactly
