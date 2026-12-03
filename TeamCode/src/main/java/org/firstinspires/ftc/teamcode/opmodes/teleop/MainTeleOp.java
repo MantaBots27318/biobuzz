@@ -268,16 +268,21 @@ public class MainTeleOp extends CommandOpMode {
 
     /** Fires the catapult. A refused shot rumbles the operator's gamepad (only the one who pressed R1) and says why on the Driver Hub. */
     private void shoot() {
-        if (!robot.shooting.isArmed()) {
+        if (isBypassHeld()) {
+            // The bypass skips every check (armed, wall safety, position): it just fires
+            robot.shooting.forceShoot();
+            showShot("SHOT (bypass)");
+            shotResult = "SHOT (bypass)";
+        } else if (!robot.shooting.isArmed()) {
             gamepad2.rumble(REFUSED_RUMBLE_MS);
             String text = robot.shooting.isShooting() ? "CATAPULT SHOOTING"
                     : robot.shooting.isArming() ? "CATAPULT ARMING" : "CATAPULT NOT ARMED: press Cross";
             showShot(text);
             shotResult = "refused: " + text;
-        } else if (isBypassHeld() || robot.shotSafety.isSafe()) {
+        } else if (robot.shotSafety.isSafe()) {
             robot.shooting.shoot();
             showShot("SHOT");
-            shotResult = isBypassHeld() ? "SHOT (bypass)" : "SHOT";
+            shotResult = "SHOT";
         } else if (robot.shotSafety.status() == ShotSafety.Status.POSITION_UNKNOWN) {
             gamepad2.rumble(UNKNOWN_RUMBLE_MS);
             shotResult = "refused: position unknown";

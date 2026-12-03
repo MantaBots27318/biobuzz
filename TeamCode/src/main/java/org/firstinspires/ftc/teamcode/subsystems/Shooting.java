@@ -90,6 +90,12 @@ public class Shooting extends SubsystemBase {
         enter(State.SHOOTING);
     }
 
+    /** Shoots right now, whatever the state (not armed, arming, off). Only the bypass uses it. Ignored while already shooting. */
+    public void forceShoot() {
+        if (state == State.SHOOTING) return;
+        enter(State.SHOOTING);
+    }
+
     /** Motors off, also cancels arming. */
     public void stop() {
         enter(State.OFF);
