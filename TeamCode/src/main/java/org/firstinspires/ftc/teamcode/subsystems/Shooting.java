@@ -33,12 +33,12 @@ public class Shooting extends SubsystemBase {
     public static double SHOOT_TIME_MS = 180;
 
     // Arming: drives down gently until a rest switch is pressed (no timeout: the driver can stop it)
-    public static double ARM_POWER = 0.85;
+    public static double ARM_POWER = 0.75;
 
     /** Most switches read false when pressed. Set to true if yours read true when pressed. */
     public static boolean SWITCH_PRESSED_WHEN_HIGH = false;
 
-    private enum State { OFF, ARMING, SHOOTING }
+    private enum State { OFF, ARMING, ARMED, SHOOTING }
 
     private final MotorEx leftMotor;
     private final MotorEx rightMotor;
@@ -98,8 +98,9 @@ public class Shooting extends SubsystemBase {
 
     /** True when the motors are off and a rest switch is pressed right now: the only way a shot may start. */
     public boolean isArmed() {
-        return state == State.OFF && restSwitchPressed();
+        return state == State.ARMED;
     }
+
 
     public boolean isArming() {
         return state == State.ARMING;
@@ -177,12 +178,13 @@ public class Shooting extends SubsystemBase {
             case ARMING:
                 if (restSwitchPressed()) {
                     zeroHere();
-                    enter(State.OFF);
-                    setPower(0);
+                    enter(State.ARMED);
+                    setPower(-ARM_POWER);
                 } else {
                     setPower(-ARM_POWER);
                 }
                 break;
+
             case SHOOTING:
                 setPower(POWER);
                 if (timer.milliseconds() >= SHOOT_TIME_MS) {
