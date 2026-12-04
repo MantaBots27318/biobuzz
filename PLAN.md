@@ -439,6 +439,82 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
 - Not in piece 14: the Autos (the teammate's new Auto will call `shoot()`), shot force by distance (BACKLOG, Later).
 - **Reworked 2026-12-01 (user, after a robot test):** no hold and no homing timeout. Cycle: Cross arms (drives down to the rest switches, then motors off) → R1 shoots (POWER for SHOOT_TIME_MS) → motors off → Cross again. R1 needs the catapult armed (a rest switch pressed). Pressing Cross did not bring the catapult down in the test before (no log, cause unknown). A. TeleOp now logs every loop and every button press (`teleop-*.csv`).
 
+## Piece 15: the real shot in the far-start Auto (decided 2026-12-03, user)
+
+- The robot starts the Auto with **3 balls, and one catapult shot launches all three**. The Auto shoots once.
+- **Arming:** during INIT, as in A. TeleOp; again at START if not armed.
+- **Not armed at shot time:** try to arm, wait a short time for the switch, shoot only if armed; otherwise skip the
+  shot and park. Never shoots unarmed. The rule "never shoot without having seen the cell up" stays.
+- **Positions to tweak live in Panels:** the start (x, y, heading) becomes a setting, next to the shoot distance and
+  the park gaps (already settings). Panels values are lost on the next install: good ones get copied into the code.
+- Found 2026-12-03 in the teammate's catapult change (`e156aba`): `arm()` with a rest switch **already pressed**
+  leaves the catapult OFF, which is "not armed", so neither R1 nor the Auto can shoot from a catapult resting on its
+  switch; the bypass (now `forceShoot()`, `5bb5691`) works around it. Piece 15 fixes it (pressed switch = ARMED).
+- **Bypass (L1, gamepad 2) fires with no check at all** (user, 2026-12-03: "that's the point of bypass"): not armed,
+  wall safety and position are all skipped. This replaces the piece 11 rule "bypass = wall safety off".
+- **The far-start Auto does not go to the FLOWER: shoot, then park** (user, 2026-12-03). Piece 10 is set aside.
+
+## Piece 16: audience start Auto and the positions file (decided 2026-12-03, user)
+
+- **Arming timeout back, as a fallback (user, 2026-12-03):** a switch click within 1 s arms the catapult; if none
+  comes, it counts as ARMED after `Shooting.ARM_TIMEOUT_MS` (1000) anyway and keeps pushing down at `ARM_POWER`.
+  The Driver Hub then says "ARMED (by timeout: switch not seen)". The Auto's `ARM_WAIT_MS` goes to 1500 so the
+  fallback lands inside it. ARMED is still not re-checked against the switch afterwards.
+- The teammate's `AutoPath` (pushed 2026-12-03, `3cd357a`) is the **close start**: red, back on the audience wall at
+  (56, 8, 90), 17 in. forward, then a curve (control point (20.9, 49.1)) to (9.2, 95.2, 104 deg). It becomes
+  **"A. Auto: audience start"**, rewritten in the team's style (it used Pedro's `ivy` commands, which are not in our
+  libraries, so `shooting-test` did not compile after that push).
+- **Every Auto asks for the alliance colour at INIT** (user): positions are written once, for blue, and turned for
+  red. Hence one **positions file** for every start, shoot spot and park ("a position sheet").
+- **Shoot spot = the go-shoot spot** (back edge 12 in. off the wall of that half, in line with our HIVE, facing it),
+  shared by A. TeleOp's go shoot and the Autos.
+- **The audience start fires right away** at the spot (armed; arms briefly if not), with no HIVE check.
+- **Park = the far-start Auto's LOADING ZONE spot**, one park position for both Autos.
+- **Later the same day (user):** the shoot spot when red is on the audience side is **(59.25, 36)** (blue's turned
+  twin: (84.75, 108)). The positions file names each entry by situation, never by colour ("far-start side",
+  "audience-start side"), with both colours' values in every comment: naming by the blue half confused (user).
+- **Then (user, same day):** that shoot spot is **red (59.75, 30)** (blue twin (84.25, 114)): 30 in. from the wall,
+  0.5 in. to the robot's right of the HIVE line.
+- **The park curve hit the HIVE on the robot (2026-12-03).** The HIVE's base reaches 24 in. from its centre toward
+  the red wall and 20 in. toward the audience (user, measured). A simulation of the robot's outline along the old
+  curve (one control point, red (20.9, 49.1)) confirms it went into the base. New curve: two control points, red
+  (10, 28) and (18, 24): every corner stays about 8 in. off the base, about 3.5 in. off the walls (the park itself),
+  path about 118 in.; its time limit is `AutoSteps.PARK_CURVE_TIMEOUT_MS` (5500). Backlog item "obstacles on the
+  field (the HIVE feet)" now has real numbers for the red-wall and audience sides.
+  **Undone the same day:** on the robot that two-point curve ran into the **FLOWER on the red wall** (about y = 47,
+  sticking out a few inches; not in any of our checks). Now **one control point, red (0, 41)** (user, from the
+  Pedro visualizer). Lesson: check a path against the FLOWERs on the walls too, not only the HIVE and the walls.
+  **Then (user, robot run):** (0, 41) brushed the red wall but cleared the HIVE by a lot, so the control point is
+  now **red (16, 30)** (blue (128, 114)).
+- **Two parks (user, 2026-12-03):** the park is shared with another robot, so the far start keeps the LOADING ZONE
+  park and the audience start parks much closer: **red (12.25, 68, 180)** (blue (131.75, 76, 0)),
+  `FieldPositions.AUDIENCE_PARK_FROM_START_WALL_IN` = 68.
+  Corrected the same day: **98**, not 68 (typo, user): red (12.25, 98, 180), blue (131.75, 46, 0).
+- **A. TeleOp after an Auto (user, 2026-12-03):** behind the red wall, Auto ended at heading 180, the TeleOp drove
+  "as if 180 were 0" and SHARE did not fix it. Cause not found yet (Pedro does not reset the Pinpoint at INIT; the
+  pose, heading included, is handed over); logs asked for. Done now: the tags check the Auto's heading once, like
+  SHARE (3 agreeing pictures, replaced if more than 20 deg off), and the INIT line shows the inherited x, y,
+  heading and alliance.
+
+## Piece 17: the audience start's full route (decided 2026-12-03, user)
+
+- **Loaded at the start: 2 balls in the catapult, 2 in the intake** ("we can only shoot 2 balls accurately").
+- Route (red; blue turned): start -> shoot spot (59.75, 30) -> **shot 1** -> **arm, and only once armed run the
+  intake 2000 ms** (feeds the 2 waiting balls into the catapult) -> **shot 2** -> **armed and intake running before
+  reaching the garden balls** -> garden: curve through (4.14, 33.81) to **(9.08, 9.32)**, facing **-90 deg** the whole
+  way (Pedro visualizer) -> **stop there ~1 s with the intake running** -> back to the shoot spot, heading **-90 to 90
+  through 0 deg** (front swings away from the red wall), intake running until the shoot spot -> **shot 3** -> park
+  (12.25, 98, 180).
+- All shots fire right away (no HIVE check), as before for this Auto.
+- **AprilTag position fix on in both Autos** (user): the same x/y correction as A. TeleOp (a software shift on top of
+  the Pinpoint, never written to it, heading untouched); a Panels switch to turn it off.
+- Built 2026-12-03 (not tested): both half turns go through 0 deg for red (front swings toward the blue wall), forced
+  with an explicit turn so Pedro's "shortest turn" cannot pick; the turn to -90 happens over the first half of the
+  garden curve (`AudienceStartAuto.GARDEN_TURN_FRACTION` = 0.5, to tune), then the heading holds.
+- **User additions (2026-12-03):** a 1000 ms wait after shot 1 before arming for the feed
+  (`WAIT_BEFORE_FEED_ARM_MS`); on reaching the garden the FLOWER servo goes out to **0.48** (`FlowerIntake.GARDEN_POS`)
+  to help the balls in, and goes back to stowed whenever the intake stops (before shot 3, or when the clock cuts the route).
+
 ## New robot: Pinpoint tracked point = the robot's centre (2026-11-28, user)
 
 - Many Pinpoint and Pedro measurements come from the old robot. The tracked point becomes the **centre of the
@@ -540,6 +616,9 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
 
 ## Set aside
 
+- **Piece 10, FLOWER pickup and a second shot in the far-start Auto, set aside 2026-12-03.** Why: the user, "we don't
+  do flower, just park". The unfinished work stays on branch `feat/auto1-flower` (old robot numbers, 25 commits
+  behind) in case it comes back.
 - **Protecting against a wrong SHARE press (refuse it when the tags disagree, or re-check after it), set aside
   2026-11-30.** Why: the user chose to train the drivers instead (press SHARE only when the robot faces away from
   them; robot-centric with Triangle means they rarely need it). May come back if it happens in a match.

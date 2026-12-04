@@ -69,6 +69,11 @@
 
 ## Later
 
+- **The catapult pushes down at `ARM_POWER` (0.75) for as long as it is armed (teammate's change, 2026-12-02;
+  noted 2026-12-03).** In INIT that can be minutes while the robot waits on the field before a match: a stalled
+  motor at 0.75 heats up and drains the battery. Ideas: a lower holding power once the switch is pressed, or push
+  only when the switch is released. Ask the teammate why it pushes (the arm lifting off the switch?) and check the
+  motors' temperature after a long INIT.
 - **Shot force by distance to the HIVE (user, 2026-12-01: after the competition).** Today every catapult shot is
   the same (`Shooting.POWER` for `SHOOT_TIME_MS`), which suits go shoot (always the same spot, 12 in. off the wall)
   but not shots from elsewhere. Idea: a "distance → power" table filled in by shooting from 3 or 4 distances on the

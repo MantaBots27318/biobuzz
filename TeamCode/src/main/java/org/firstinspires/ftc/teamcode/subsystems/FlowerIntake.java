@@ -18,8 +18,10 @@ public class FlowerIntake extends SubsystemBase {
     // servo hard and break something.
     public static double STOWED_POS = 0.52;
     public static double FLOWER_POS = 0.39;
+    /** Out a little, to help the balls into the intake (audience start Auto, at the garden; user, 2026-12-03). */
+    public static double GARDEN_POS = 0.45;
 
-    public enum Position { STOWED, FLOWER }
+    public enum Position { STOWED, FLOWER, GARDEN }
 
     private final Servo servo;
     private Position position = Position.STOWED;
@@ -33,9 +35,11 @@ public class FlowerIntake extends SubsystemBase {
 
     public void toFlower() { position = Position.FLOWER; write(); }
 
+    public void toGarden() { position = Position.GARDEN; write(); }
+
     /** One press = the next position. */
     public void cycle() {
-        if (position == Position.STOWED) toFlower();
+        if (position != Position.FLOWER) toFlower();
         else stow();
     }
 
@@ -55,7 +59,8 @@ public class FlowerIntake extends SubsystemBase {
 
     private void write() {
         if (servo == null) return;
-        double target = position == Position.STOWED ? STOWED_POS : FLOWER_POS;
+        double target = position == Position.STOWED ? STOWED_POS
+                : position == Position.GARDEN ? GARDEN_POS : FLOWER_POS;
         // Only write when the value changed, to avoid useless writes to the hub
         if (target != lastWritten) {
             servo.setPosition(target);

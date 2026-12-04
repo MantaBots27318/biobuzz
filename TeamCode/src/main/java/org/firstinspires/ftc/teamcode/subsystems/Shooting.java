@@ -32,8 +32,13 @@ public class Shooting extends SubsystemBase {
     public static boolean ENCODER_REVERSED = true;
     public static double SHOOT_TIME_MS = 180;
 
-    // Arming: drives down gently until a rest switch is pressed (no timeout: the driver can stop it)
+    // Arming: drives down until a rest switch is pressed, then keeps pushing down at this power (ARMED)
     public static double ARM_POWER = 0.75;
+    /**
+     * If no rest switch clicks within this time, the catapult counts as ARMED anyway: it has had time to reach the
+     * bottom (user, 2026-12-03). It keeps pushing down; the Driver Hub says the switch was not seen.
+     */
+    public static double ARM_TIMEOUT_MS = 1000;
 
     /** Most switches read false when pressed. Set to true if yours read true when pressed. */
     public static boolean SWITCH_PRESSED_WHEN_HIGH = false;
@@ -47,6 +52,7 @@ public class Shooting extends SubsystemBase {
     private final ElapsedTime timer = new ElapsedTime();     // time in the current state
     private final ElapsedTime loopTimer = new ElapsedTime(); // time since the last periodic()
     private State state = State.OFF;
+    private boolean armedByTimeout = false;
     private int zeroOffset = 0;
     private double lastPosition = 0;
     private double velocity = 0; // ticks per second
@@ -69,16 +75,18 @@ public class Shooting extends SubsystemBase {
     }
 
     /**
-     * Arms the catapult: if a rest switch is already pressed it stays off (already armed), otherwise it
+     * Arms the catapult: if a rest switch is already pressed it is armed at once, otherwise it
      * drives down until one is. Ignored while shooting, which it would cut short.
      */
     public void arm() {
         if (state == State.SHOOTING) return;
         readSwitches();
         if (restSwitchPressed()) {
+            // Already on a switch: armed, exactly as when ARMING reaches the switch
+            armedByTimeout = false;
             zeroHere();
-            enter(State.OFF);
-            setPower(0);
+            enter(State.ARMED);
+            setPower(-ARM_POWER);
         } else {
             enter(State.ARMING);
         }
@@ -107,6 +115,11 @@ public class Shooting extends SubsystemBase {
         return state == State.ARMED;
     }
 
+
+    /** True when the last arming ended on the timeout, without a switch click (check the switches). */
+    public boolean armedByTimeout() {
+        return armedByTimeout;
+    }
 
     public boolean isArming() {
         return state == State.ARMING;
@@ -182,7 +195,8 @@ public class Shooting extends SubsystemBase {
 
         switch (state) {
             case ARMING:
-                if (restSwitchPressed()) {
+                if (restSwitchPressed() || timer.milliseconds() >= ARM_TIMEOUT_MS) {
+                    armedByTimeout = !restSwitchPressed();
                     zeroHere();
                     enter(State.ARMED);
                     setPower(-ARM_POWER);

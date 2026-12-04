@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.opmodes.teleop;
 import static com.pedropathing.api.Paths.line;
 
 import com.bylazar.configurables.annotations.Configurable;
-import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Gamepad;
@@ -19,6 +18,7 @@ import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 import com.seattlesolvers.solverslib.pedroCommand.FollowPathCommand;
 
+import org.firstinspires.ftc.teamcode.field.FieldPositions;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.subsystems.ShotSafety;
 import org.firstinspires.ftc.teamcode.util.Alliance;
@@ -28,7 +28,6 @@ import org.firstinspires.ftc.teamcode.util.LoopTimer;
 import org.firstinspires.ftc.teamcode.util.MatchState;
 import org.firstinspires.ftc.teamcode.util.StartHeadingChoice;
 import org.firstinspires.ftc.teamcode.util.TelemetryUtil;
-import org.firstinspires.ftc.teamcode.vision.TagMap;
 import org.firstinspires.ftc.teamcode.vision.WallSafetyLogic;
 
 // The "A." prefix puts the OpMode at the top of the Driver Hub list
@@ -43,8 +42,8 @@ public class MainTeleOp extends CommandOpMode {
     public static int REFUSED_RUMBLE_MS = 300;
     public static int UNKNOWN_RUMBLE_MS = 900;
     public static int READY_RUMBLE_MS = 200;
-    // Go shoot (hold LEFT_BUMPER on gamepad 1): the back edge ends this far off the wall of the half the robot is in
-    public static double GO_SHOOT_BACK_GAP_IN = 12;
+    // Go shoot (hold LEFT_BUMPER on gamepad 1): drives to the shoot spot of the half the robot is in
+    // (the spots are in FieldPositions)
     public static long GO_SHOOT_TIMEOUT_MS = 5000;
     // Closer than this to the spot (and turned less than GO_SHOOT_SKIP_DEG), no path is built: it only aims. A tiny
     // path still starts at full power, which jolted the robot on every press at the spot (user, 2026-11-30)
@@ -152,7 +151,9 @@ public class MainTeleOp extends CommandOpMode {
         telemetry.addData("Log", log.getStatus());
         writeLogRow("init");
         if (poseFromAuto) {
-            telemetry.addData("Pose", "taken from the Auto");
+            Pose auto = MatchState.pose();
+            telemetry.addData("Pose", "taken from the Auto: x %.1f, y %.1f, heading %.0f deg (%s)", auto.x(), auto.y(),
+                    Math.toDegrees(auto.heading()), MatchState.alliance());
         } else if (robot.localizer.hasTeleOpStart()) {
             telemetry.addData("Pose", "set to the TeleOp start spot (see the settings)");
         } else {
@@ -171,7 +172,8 @@ public class MainTeleOp extends CommandOpMode {
         robot.vision.start();
         if (poseFromAuto) {
             robot.drivetrain.setPose(MatchState.pose());
-            robot.localizer.setHeadingKnown(true);
+            // The tags check the Auto's heading once, as they check SHARE
+            robot.localizer.checkHeadingWithTags();
             robot.localizer.setPoseKnown(true);
             headingSource = "the Auto";
         } else if (robot.localizer.hasTeleOpStart()) {
@@ -263,7 +265,10 @@ public class MainTeleOp extends CommandOpMode {
     private String catapultLine() {
         if (robot.shooting.isShooting()) return "shooting";
         if (robot.shooting.isArming()) return "arming (driving down)";
-        return robot.shooting.isArmed() ? "ARMED" : "NOT ARMED: press Cross";
+        if (robot.shooting.isArmed()) {
+            return robot.shooting.armedByTimeout() ? "ARMED (by timeout: switch not seen)" : "ARMED";
+        }
+        return "NOT ARMED: press Cross";
     }
 
     /** Fires the catapult. A refused shot rumbles the operator's gamepad (only the one who pressed R1) and says why on the Driver Hub. */
@@ -364,11 +369,9 @@ public class MainTeleOp extends CommandOpMode {
         if (here == null || Double.isNaN(here.x()) || Double.isNaN(here.y())) return new InstantCommand();
         // The spots are written for blue and turned for red; red's field is blue's rotated by 180 degrees
         double blueY = alliance == Alliance.BLUE ? here.y() : WallSafetyLogic.FIELD_SIZE_IN - here.y();
-        double backToCentre = GO_SHOOT_BACK_GAP_IN + ShotSafety.BACK_EDGE_BEHIND_TRACKED_IN;
-        PoseFactory p = alliance.poses();
         Pose spot = blueY < WallSafetyLogic.FIELD_SIZE_IN / 2
-                ? p.of(TagMap.PIVOT_X_IN, backToCentre, 90)
-                : p.of(TagMap.PIVOT_X_IN, WallSafetyLogic.FIELD_SIZE_IN - backToCentre, 270);
+                ? FieldPositions.shootSpotFarStartSide(alliance)
+                : FieldPositions.shootSpotAudienceStartSide(alliance);
         double distance = Math.hypot(spot.x() - here.x(), spot.y() - here.y());
         double turnDeg = Math.abs(Math.toDegrees(Math.atan2(Math.sin(spot.heading() - here.heading()),
                 Math.cos(spot.heading() - here.heading()))));

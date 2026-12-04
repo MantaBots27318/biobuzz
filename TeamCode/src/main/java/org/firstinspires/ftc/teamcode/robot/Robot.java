@@ -4,8 +4,6 @@ import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.seattlesolvers.solverslib.command.CommandScheduler;
 
-import java.util.List;
-
 import org.firstinspires.ftc.teamcode.subsystems.BackDistance;
 import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
 import org.firstinspires.ftc.teamcode.subsystems.FlowerIntake;
@@ -34,7 +32,7 @@ public class Robot {
     public final ShotSafety shotSafety;
     /** The catapult. Required in the configuration. */
     public final Shooting shooting;
-    private final List<LynxModule> hubs;
+    private final BulkCache bulkCache;
     /** The back distance sensors; null when not in the configuration (the robot works without them). */
     public final BackDistance distanceLeft;
     public final BackDistance distanceRight;
@@ -44,7 +42,7 @@ public class Robot {
         // at the end of each run()
         CommandScheduler.getInstance().setBulkReading(hardwareMap, LynxModule.BulkCachingMode.MANUAL);
 
-        hubs = hardwareMap.getAll(LynxModule.class);
+        bulkCache = new BulkCache(hardwareMap);
 
         battery = new BatteryVoltage(hardwareMap);
         drivetrain = new Drivetrain(hardwareMap);
@@ -69,7 +67,7 @@ public class Robot {
      * (the readings would freeze) and nobody calls the catapult's periodic(). After START the scheduler does both.
      */
     public void catapultInitLoop() {
-        for (LynxModule hub : hubs) hub.clearBulkCache();
+        bulkCache.clear();
         shooting.periodic();
     }
 }

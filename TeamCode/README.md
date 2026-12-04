@@ -15,6 +15,7 @@ teamcode/
 ├── opmodes/
 │   ├── teleop/MainTeleOp     "A. TeleOp", the match TeleOp
 │   ├── auto/FarStartAuto     "A. Auto: far start", the match Auto (one for both alliances, Square = blue, Circle = red)
+│   ├── auto/AudienceStartAuto "A. Auto: audience start", the close start (shoots right away, parks in the LOADING ZONE)
 │   ├── auto/MainAuto         "Old Auto (placeholder)", group Test: the first template, placeholder poses
 │   └── test/                 SystemCheck (pre-match check), SlothTest…
 ├── subsystems/               1 class = 1 mechanism (Drivetrain, Intake…)
@@ -22,6 +23,7 @@ teamcode/
 │   ├── Robot                 creates every subsystem, enables bulk reads
 │   ├── BatteryVoltage        battery voltage (re-read every 500 ms) and compensation
 │   └── HardwareNames         every Driver Hub configuration name
+├── field/FieldPositions      every start, shoot spot and park position (blue side, turned for red), editable in Panels
 ├── pedro/
 │   ├── Constants             Pedro settings (AutoTune output)
 │   ├── Tuning                registered AutoTune procedures
@@ -37,7 +39,8 @@ update, then make a separate commit.
 
 1. **Auto** ("A. Auto: far start"): choose the alliance during init (Square = blue, Circle = red). Until a button is
    pressed the screen shows `ALLIANCE NOT CHOSEN: RED by default`. On every loop, the Auto saves its pose and
-   alliance (`MatchState`). Each path has a time limit (`PATH_TIMEOUT_MS`); at `PARK_START_BY_S` (26 s after
+   alliance (`MatchState`). The catapult arms during init; once our HIVE cell is seen up the Auto fires it (3 balls).
+   Each path has a time limit (`PATH_TIMEOUT_MS`); at `PARK_START_BY_S` (26 s after
    START) at the latest the robot stops scoring and parks (at full speed if that late), and everything stops at
    `AUTO_END_S` (29.5 s).
 2. **TeleOp** ("A. TeleOp", preselected at the end of the Auto): it reuses the Auto's pose and alliance if

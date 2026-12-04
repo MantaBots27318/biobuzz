@@ -108,6 +108,15 @@ public class TagLocalizer extends SubsystemBase {
      * and replace it if they clearly disagree (DRIVER_HEADING_OVERRIDE_DEG).
      */
     public void setHeadingFromDriver() {
+        checkHeadingWithTags();
+    }
+
+    /**
+     * The heading is known (from a driver, or handed over by the Auto) but the tags check it once, with agreeing
+     * pictures, and replace the pose if they disagree by more than DRIVER_HEADING_OVERRIDE_DEG. The Auto's heading
+     * gets this check too (user, 2026-12-03: after an Auto, the TeleOp drove as if 180 deg were 0).
+     */
+    public void checkHeadingWithTags() {
         setHeadingKnown(true);
         driverHeadingToCheck = true;
     }
