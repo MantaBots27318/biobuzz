@@ -439,6 +439,9 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
 - Not in piece 14: the Autos (the teammate's new Auto will call `shoot()`), shot force by distance (BACKLOG, Later).
 - **Reworked 2026-12-01 (user, after a robot test):** no hold and no homing timeout. Cycle: Cross arms (drives down to the rest switches, then motors off) → R1 shoots (POWER for SHOOT_TIME_MS) → motors off → Cross again. R1 needs the catapult armed (a rest switch pressed). Pressing Cross did not bring the catapult down in the test before (no log, cause unknown). A. TeleOp now logs every loop and every button press (`teleop-*.csv`).
 
+- **Disarm button (user, 2026-12-03):** gamepad 2 **Triangle** disarms the catapult without shooting (motors off,
+  `Shooting.stop()`); Cross arms it again. Triangle was free on gamepad 2.
+
 ## Piece 15: the real shot in the far-start Auto (decided 2026-12-03, user)
 
 - The robot starts the Auto with **3 balls, and one catapult shot launches all three**. The Auto shoots once.
@@ -520,6 +523,52 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
   the red wall, side about 0.7 in. off the audience wall.
   **Tighter on purpose (user: "not brushing enough"):** garden red (8.24, 8.53, 180), control red (54.42, 11.51); the
   front aims about 0.5 in. into the red wall.
+
+## Piece 18: watch the HIVE after shot 2, shoot from the far side if it tipped (decided 2026-12-03, user)
+
+- After shot 2 the audience start watches our HIVE with the Limelight for up to **3 s** (a setting, "arbitrary").
+- **Tipped = confirmed moving, not a flutter** (user): a cell of our HIVE seen MOVING for a sustained time (a
+  setting), or our HIVE's far side seen up. It **leaves as soon as the tip is confirmed**; otherwise after 3 s.
+- Then it goes to the garden as now. **Tipped:** from the garden to the **far-side shoot spot** (red (59.25,
+  124.25, 270)), shot 3, then the same park (red (12.25, 98)). **Not tipped:** back to the audience-side spot as now.
+- **It must work without the Limelight** (missing or disconnected mid-run): no reading = not tipped, audience branch;
+  a camera already disconnected when the window starts skips the wait. The tag position fix simply stops correcting.
+- The garden → far-spot path: **the user draws it in the Pedro visualizer** and sends the control point(s) and headings.
+- **Path received (user, 2026-12-03):** garden -> far-side spot, red control points (30.58, 61.87) and (22.28,
+  115.02), end **(59.75, 124.25)**, heading linear 180 -> 270. The far-side spot becomes red (59.75, 124.25, 270)
+  everywhere (0.5 in. to the robot's left of the HIVE line, facing it from the far side; it was (59.25, 124.25)).
+- **We cannot see the far side up unless we are on the far side** (user): the tip rule is only "a cell of our HIVE
+  seen MOVING for a sustained time" (the "far side seen up" part is dropped).
+- **Corrected (user, same day):** the far-side spot stays red **(59.25, 124.25)** (59.75 was a typo). And the check
+  **moves**: after the garden the robot comes back to the audience-side spot, then looks at our HIVE: cell **UP ->
+  shoot there, then park**; **MOVING (tipping) -> go across** to the far-side spot (heading 90 -> -90). Details
+  being settled.
+  **Settled (user):** the HIVE is a bridge, the robot can drive **under** it, so crossing is a straight line from the
+  audience spot to the far spot, heading 90 -> -90 **through 180** (front swings toward the red wall). Look for up to
+  **2 s** (read as seconds; a setting): confirmed UP and still -> shot 3 there, then park; anything else (MOVING,
+  DOWN, not seen, no Limelight) -> **go across anyway**, shot 3 at the far spot, park. No camera -> go across at once.
+  The earlier "watch 3 s after shot 2" and the garden -> far curve (30.58, 61.87), (22.28, 115.02) are dropped.
+  **Then (user):** crossing keeps the heading (constant 90 for red) and turns to face the HIVE **only once at the
+  far spot**: two quarter turns in place (Pedro's hold), so the half turn still goes through 180 deg;
+  `TURN_TOLERANCE_DEG` 4, `TURN_TIMEOUT_MS` 1500 per quarter turn.
+  **Crossing lane (user):** before crossing it shifts sideways to **red x = 63** (`FieldPositions.CROSS_LANE_RIGHT_IN` =
+  3.75 right of the HIVE line), crosses straight up that lane to y 124.25, shifts back onto the far spot (59.25),
+  then turns.
+  **Then (user):** a 4 in. shift instead of 3.25: lane at **red x = 63.75** (`CROSS_LANE_RIGHT_IN` = 4.5).
+- **After the 2026-12-03 evening run (log `audiencestart-1796357542328`):** the garden drive took 6.1 s because the
+  balls stop the robot short of the garden point (user) and Pedro pushed until its 5 s limit: own limit
+  `GARDEN_DRIVE_TIMEOUT_MS` = 2500. A 1 s wait on arriving at the far side, before the turn (`FAR_ARRIVAL_WAIT_MS`).
+  The HIVE check said "not sure: cross" with an untipped HIVE: the camera saw 2 tags of a settled HIVE the whole
+  time but never our near cell UP. Open question: from the audience side, does an untipped HIVE show our cell DOWN
+  (as the far-start Auto assumes: the partner's tip brings it UP)? The four cell states are now logged.
+  **Answered by the next run (`audiencestart-1796358780583`):** untipped = near (audience) cell UP, far cell DOWN;
+  tipped = the opposite. At the shoot spot (y = 30) the near cell is out of the camera's view; the far cell is seen
+  (2 tags). The user held the tip only during the garden, so at the check the HIVE was untipped and the far cell
+  read DOWN the whole time. **New rule:** near UP or far DOWN -> not tipped, shoot here; far UP or near DOWN ->
+  tipped, cross; a cell MOVING for 250 ms -> cross; nothing by 2 s -> cross.
+- **Slower arrival at the garden (user, 2026-12-03):** within `GARDEN_SLOW_ZONE_IN` (20) of the garden point the speed
+  limit drops to `GARDEN_ARRIVAL_SPEED_IN_PER_S` (15 in/s; usual 40), back to the usual limit after the garden drive;
+  the garden drive limit goes from 2.5 to 3.5 s so the slow end fits.
 
 ## New robot: Pinpoint tracked point = the robot's centre (2026-11-28, user)
 

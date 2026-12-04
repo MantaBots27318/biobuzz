@@ -76,6 +76,7 @@ We drive with PlayStation controllers, so buttons go by their PlayStation names:
 | 2 (operator) | Hold Circle | Intake: eject |
 | 2 (operator) | RIGHT_BUMPER (R1) | Shoot: fires the catapult only when it is armed (a rest switch pressed; it arms during INIT). Refused with a short rumble on gamepad 2 only and "CATAPULT NOT ARMED: press Cross" otherwise. After a shot the motors are off until Cross arms it again. Also refused (short rumble) if a back corner is or will be less than 10 in. from a wall; long rumble on gamepad 2 if the position is unknown. The driver's gamepad never rumbles for R1 |
 | 2 (operator) | Hold LEFT_BUMPER (L1) | Bypass: while held, R1 fires right away with no check at all (not armed, wall safety, position) |
+| 2 (operator) | Press Triangle | Disarm the catapult without shooting: motors off, it is no longer held down; the Catapult line says "NOT ARMED: press Cross" (Cross arms it again) |
 | 2 (operator) | Press Square | FLOWER intake servo: switch between stowed and the FLOWER position (stowed at INIT) |
 
 ## Rules

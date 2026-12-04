@@ -382,7 +382,10 @@ lists what exists, what is verified, what is still a placeholder, and the traps.
   to the garden (red: corner of the red and audience walls) with the intake starting once the catapult is armed;
   arrives facing the red wall (red), the FLOWER servo goes out to `GARDEN_POS`, stops `GARDEN_INTAKE_MS` (1000)
   there; drives back turning a quarter turn (custom heading in `AudienceStartAuto`); stops the intake and stows the
-  servo; shot 3; parks. The intake never runs before the catapult is
+  servo; (piece 18, 2026-12-03, compiled, not tested on the robot) looks at its HIVE up to `CHECK_MS` (2000): near cell up and still
+  (red `RED_AUDIENCE`, blue `BLUE_FAR`) -> shot 3 there and the curve park; a cell of our HIVE MOVING for `TIP_CONFIRM_MS` (250), nothing
+  sure at `CHECK_MS`, or no camera -> crosses under the HIVE in a straight line to the far-side spot (heading forced through
+  180 deg), shot 3, straight park legs. Log column `check`. The intake never runs before the catapult is
   armed and is stopped before every shot and before the park (also when the clock cuts the route). Log
   `audiencestart-*.csv` (with intake, shot number and the tag fix columns).
 - **Both Autos now run the AprilTag position fix** (`USE_TAG_POSITION_FIX` = true in each Auto, switchable in Panels,

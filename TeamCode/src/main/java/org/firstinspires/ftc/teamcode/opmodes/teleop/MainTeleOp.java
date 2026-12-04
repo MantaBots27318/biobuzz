@@ -128,6 +128,9 @@ public class MainTeleOp extends CommandOpMode {
 
         // Operator: shoot fires the catapult when it is armed; the wall safety decides, the bypass overrides it
         operator.getGamepadButton(SHOOT_BUTTON).whenPressed(this::shoot);
+        // Operator: disarm without shooting (motors off, the catapult is no longer held down; Cross arms it again)
+        operator.getGamepadButton(GamepadKeys.Button.TRIANGLE)
+                .whenPressed(new InstantCommand(robot.shooting::stop, robot.shooting));
 
         // Driver: while held, drive to the shoot spot of our half and aim. Letting go cancels it at once
         goShoot = new SequentialCommandGroup(

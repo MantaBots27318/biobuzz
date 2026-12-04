@@ -17,7 +17,7 @@ public class FlowerIntake extends SubsystemBase {
     // Tuned on the robot 2026-11-28. Change them in small steps: a far value could swing the
     // servo hard and break something.
     public static double STOWED_POS = 0.52;
-    public static double FLOWER_POS = 0.39;
+    public static double FLOWER_POS = 0.45;
     /** Out a little, to help the balls into the intake (audience start Auto, at the garden; user, 2026-12-03). */
     public static double GARDEN_POS = 0.45;
 

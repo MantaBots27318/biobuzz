@@ -114,6 +114,26 @@ public class FieldPositions {
         return alliance.poses().of(AUDIENCE_START_X_IN, AUDIENCE_START_Y_IN, AUDIENCE_START_HEADING_DEG);
     }
 
+    /**
+     * The lane the audience start crosses in, under the HIVE (user, 2026-12-03): this far to the robot's right of the
+     * HIVE line when it faces the HIVE from the audience-start side. Red x = 59.25 + 4.5 = 63.75 (a 4 in. shift from the
+     * shoot spot at 59.75; user, 2026-12-03, was 3.25); blue x = 84.75 - 4.5 = 80.25. It shifts into the lane at the audience-start shoot spot's distance from the wall, crosses to the far
+     * shoot spot's distance, then shifts back onto the far shoot spot.
+     */
+    public static double CROSS_LANE_RIGHT_IN = 4.5;
+
+    /** Start of the crossing lane: red (63.75, 30), blue (80.25, 114). Heading = the given one. */
+    public static Pose crossLaneStart(Alliance alliance, double headingDeg) {
+        return alliance.poses().of(TagMap.PIVOT_X_IN - CROSS_LANE_RIGHT_IN,
+                WallSafetyLogic.FIELD_SIZE_IN - SHOOT_AUDIENCE_START_SIDE_FROM_WALL_IN, headingDeg);
+    }
+
+    /** End of the crossing lane: red (63.75, 124.25), blue (80.25, 19.75). Heading = the given one. */
+    public static Pose crossLaneEnd(Alliance alliance, double headingDeg) {
+        return alliance.poses().of(TagMap.PIVOT_X_IN - CROSS_LANE_RIGHT_IN, SHOOT_FAR_START_SIDE_FROM_WALL_IN,
+                headingDeg);
+    }
+
     /** Shoot spot on the far-start side: red (59.25, 124.25, 270), blue (84.75, 19.75, 90). */
     public static Pose shootSpotFarStartSide(Alliance alliance) {
         return alliance.poses().of(TagMap.PIVOT_X_IN, SHOOT_FAR_START_SIDE_FROM_WALL_IN, 90);

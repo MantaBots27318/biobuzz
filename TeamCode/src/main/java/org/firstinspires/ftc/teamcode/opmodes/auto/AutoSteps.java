@@ -81,6 +81,11 @@ public class AutoSteps {
         if (MAX_SPEED_IN_PER_S > 0) speedLimit().set(MAX_SPEED_IN_PER_S);
     }
 
+    /** A different speed limit from now on (in/s), e.g. a slow arrival; applyDriveSpeedLimit() puts the usual one back. */
+    public void setSpeedLimit(double inPerS) {
+        speedLimit().set(inPerS);
+    }
+
     /** Call in end(): the limit lives in a shared setting, so give it back and the next OpMode is not slowed. */
     public void clearSpeedLimit() {
         speedLimit().set(ForesightConfig.Constraint.NONE);
@@ -141,6 +146,11 @@ public class AutoSteps {
 
     public Command follow(Path path) {
         return new FollowPathCommand(drivetrain.follower, path).withTimeout(PATH_TIMEOUT_MS);
+    }
+
+    /** A path with its own time limit (for a drive that ends against something, like the balls at the garden). */
+    public Command follow(Path path, long timeoutMs) {
+        return new FollowPathCommand(drivetrain.follower, path).withTimeout(timeoutMs);
     }
 
     /** Ends when the match clock (seconds from START) reaches the given time. */
