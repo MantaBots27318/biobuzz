@@ -63,7 +63,7 @@ public class AudienceStartAuto extends CommandOpMode {
     /** Wait after shot 1 before arming for the feed (user, 2026-12-03). */
     public static long WAIT_BEFORE_FEED_ARM_MS = 1000;
     /** Stop at the garden this long with the intake running (user, 2026-12-03). */
-    public static long GARDEN_INTAKE_MS = 1000;
+    public static long GARDEN_INTAKE_MS = 300;
     /**
      * The half turn from the shoot spot's heading to the garden's heading happens over this first part of the garden
      * curve (0 to 1); the heading is constant after that. My choice, not tuned: 0.5 = about half the curve.
@@ -146,10 +146,10 @@ public class AudienceStartAuto extends CommandOpMode {
                 + "intake,shot_number,loc_x,loc_y,loc_error_in,loc_status");
         runTime.reset();
 
-        // The half turns are forced: from the shoot spot to the garden the heading goes 90 -> 0 -> -90 for red (the
-        // front swings toward the blue wall), and back -90 -> 0 -> 90; blue is the same turned by 180 degrees
-        double turnToGarden = -Math.PI;
-        double turnBack = Math.PI;
+        // Quarter turns: to the garden 90 -> 180 for red (to face the red wall, then held), back 180 -> 90; blue is the
+        // same turned by 180 degrees
+        double turnToGarden = Math.PI / 2 + Math.toRadians(10);
+        double turnBack = -Math.PI / 2;
         Command scoring = new SequentialCommandGroup(
                 steps.label("to the shoot spot"),
                 steps.follow(line(start, spot).linear(start, spot)),
@@ -177,16 +177,12 @@ public class AudienceStartAuto extends CommandOpMode {
                 // If the drive ended before the catapult was armed, the intake still waits for it
                 intakeWhenArmed(),
                 steps.label("at the garden"),
-                new DeferredCommand(() -> new WaitCommand(GARDEN_INTAKE_MS), null),
-                new InstantCommand(flower::toGarden, flower),
-                new DeferredCommand(() -> new WaitCommand(GARDEN_INTAKE_MS), null),
+                // new DeferredCommand(() -> new WaitCommand(GARDEN_INTAKE_MS), null),
                 new InstantCommand(flower::stow, flower),
                 new DeferredCommand(() -> new WaitCommand(GARDEN_INTAKE_MS), null),
                 new InstantCommand(flower::toGarden, flower),
                 new DeferredCommand(() -> new WaitCommand(GARDEN_INTAKE_MS), null),
                 new InstantCommand(flower::stow, flower),
-                new DeferredCommand(() -> new WaitCommand(GARDEN_INTAKE_MS), null),
-                new InstantCommand(flower::toGarden, flower),
                 new DeferredCommand(() -> new WaitCommand(GARDEN_INTAKE_MS), null),
                 steps.label("back to the shoot spot"),
                 steps.follow(line(garden, spot).heading(turnThenHold(garden.heading(), turnBack, 1.0))),

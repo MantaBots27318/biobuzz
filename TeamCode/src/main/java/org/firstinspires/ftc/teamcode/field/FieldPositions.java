@@ -87,19 +87,21 @@ public class FieldPositions {
 
     /**
      * Garden (the audience start's pick-up corner, where the red and audience walls meet for red; user, 2026-12-03):
-     * red (9.08, 9.32, -90), blue (134.92, 134.68, 90). The front edge ends about 0.6 in. off the audience wall and
-     * the side about 1 in. off the red wall. The three values below are the blue ones.
+     * red (8.24, 8.53, 180), facing the red wall, blue (135.76, 135.47, 0). On purpose, the front aims about 0.5 in.
+     * INTO the red wall and the side ends about 0.4 in. off the audience wall, so the robot brushes the wall to pick
+     * the balls up (user). The three values below are the blue ones. (Earlier the same day: red (9.01, 8.86, 180),
+     * and before that red (9.08, 9.32, -90).)
      */
-    public static double GARDEN_X_IN = 134.92;
-    public static double GARDEN_Y_IN = 134.68;
-    public static double GARDEN_HEADING_DEG = 90;
+    public static double GARDEN_X_IN = 135.76;
+    public static double GARDEN_Y_IN = 135.47;
+    public static double GARDEN_HEADING_DEG = 0;
 
     /**
-     * Control point of the curve from the audience-start shoot spot to the garden: red (4.14, 33.81), blue
-     * (139.86, 110.19). The values below are the blue ones.
+     * Control point of the curve from the audience-start shoot spot to the garden: red (54.42, 11.51), blue
+     * (89.58, 132.49). The values below are the blue ones. (Before: red (54.62, 13.16), then (4.14, 33.81).)
      */
-    public static double GARDEN_CONTROL_X_IN = 139.86;
-    public static double GARDEN_CONTROL_Y_IN = 110.19;
+    public static double GARDEN_CONTROL_X_IN = 89.58;
+    public static double GARDEN_CONTROL_Y_IN = 132.49;
 
     private FieldPositions() {
     }

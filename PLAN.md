@@ -514,6 +514,12 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
 - **User additions (2026-12-03):** a 1000 ms wait after shot 1 before arming for the feed
   (`WAIT_BEFORE_FEED_ARM_MS`); on reaching the garden the FLOWER servo goes out to **0.48** (`FlowerIntake.GARDEN_POS`)
   to help the balls in, and goes back to stowed whenever the intake stops (before shot 3, or when the clock cuts the route).
+- **New garden path (user, 2026-12-03, Pedro visualizer):** curve from the shoot spot through red (54.62, 13.16) to
+  **red (9.01, 8.86), facing 180 deg** (the red wall); the turns become quarter turns (90 -> 180 going, 180 -> 90
+  back). The old garden (9.08, 9.32, -90) and control (4.14, 33.81) are replaced. Tight: front about 0.3 in. off
+  the red wall, side about 0.7 in. off the audience wall.
+  **Tighter on purpose (user: "not brushing enough"):** garden red (8.24, 8.53, 180), control red (54.42, 11.51); the
+  front aims about 0.5 in. into the red wall.
 
 ## New robot: Pinpoint tracked point = the robot's centre (2026-11-28, user)
 
