@@ -122,6 +122,11 @@ public class MainTeleOp extends CommandOpMode {
                 .whenPressed(robot.shooting::arm);
         operator.getGamepadButton(GamepadKeys.Button.CIRCLE)
                 .whenHeld(new StartEndCommand(robot.intake::eject, robot.intake::stop, robot.intake));
+        // Operator: D-pad up collects at full power while held (it does not arm); D-pad down arms without the intake
+        // (user, 2026-12-05)
+        operator.getGamepadButton(GamepadKeys.Button.DPAD_UP)
+                .whenHeld(new StartEndCommand(robot.intake::collectFast, robot.intake::stop, robot.intake));
+        operator.getGamepadButton(GamepadKeys.Button.DPAD_DOWN).whenPressed(robot.shooting::arm);
         // Operator: each press moves the FLOWER intake servo to its other position
         operator.getGamepadButton(GamepadKeys.Button.SQUARE)
                 .whenPressed(new InstantCommand(robot.flower::cycle, robot.flower));
@@ -360,7 +365,7 @@ public class MainTeleOp extends CommandOpMode {
         lastHeld2 = held2;
         Pose pose = robot.drivetrain.pose();
         boolean poseOk = pose != null;
-        String intakeCmd = gamepad2.cross ? "collect" : gamepad2.circle ? "eject" : "off";
+        String intakeCmd = gamepad2.dpad_up ? "collect fast" : gamepad2.cross ? "collect" : gamepad2.circle ? "eject" : "off";
         log.row(Math.round(logClock.milliseconds()), phase, r2(loopMs),
                 h1, h2, pressed,
                 r2(gamepad1.left_stick_x), r2(gamepad1.left_stick_y), r2(gamepad1.right_stick_x),
