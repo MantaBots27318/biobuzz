@@ -8,7 +8,9 @@
   teleop-1796484090578 and -1796484538513), so all the controls were reversed. Likely cause: up/down comes from the tag
   height, computed with the camera tilt (37 deg) and height (12.5 in.); a small tilt error grows with distance, so the
   far HIVE is misread (or the practice HIVE is not built to the official heights). **Done for the competition
-  (2026-12-05, user): no tag position fix in A. TeleOp** (`TagLocalizer.setUsedHere(false)`); the Autos keep it.
+  (2026-12-05, user): in A. TeleOp the tags nudge x and y and pull the heading by small steps, but never set or
+  replace it in one go** (`TagLocalizer.setHeadingSetAllowed(false)`); the Autos keep their fix. The cause turned out
+  to be the practice mat's red HIVE with its two tag groups swapped (the manual matches our code).
   To do after: measure the tilt with Hive State Test (a down cell should read about 23 in. above the camera, an up
   one about 37, at every distance); use only near tags for up/down and the position fix; then turn the TeleOp fix
   (and piece 19's heading pull) back on.

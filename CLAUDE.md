@@ -99,9 +99,10 @@ teamcode/
 │   ├── teleop/MainTeleOp.java   "A. TeleOp": the match TeleOp
 │   ├── auto/FarStartAuto.java   "A. Auto: far start": the match Auto, one for both alliances
 │   ├── auto/AudienceStartAuto.java "A. Auto: audience start": the close start: 3 shots, intake feed, garden pick-up, park (no HIVE check)
+│   ├── auto/ParkOnlyAuto.java   "A. Auto: park only": far start, off the wall, park in the LOADING ZONE; no shot, no camera (2026-12-05)
 │   ├── auto/AutoSteps.java      what both match Autos share: the shot, park legs, match clock and their settings
 │   ├── auto/MainAuto.java       "Old Auto (placeholder)", group Test: the first template, placeholder poses
-│   └── test/                    ShootingPidTuner ("Shooting Bench": arm, shoot, stop the catapult), ShootingTest (catapult test), SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors), PinpointCheck (pod status, sockets, directions)
+│   └── test/                    ShootingPidTuner ("Shooting Bench": arm, shoot, stop the catapult), ShootingTest (catapult test), SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors), PinpointCheck (pod status, sockets, directions), Inspection (arms the catapult at INIT, nothing else)
 ├── subsystems/                  1 class = 1 mechanism
 │   ├── Drivetrain.java          drivetrain (holds the Pedro Follower)
 │   ├── Intake.java              example mechanism, the template to copy
@@ -215,7 +216,7 @@ Our OpModes extend `CommandOpMode`:
 | Method | When | What goes in it |
 |---|---|---|
 | `initialize()` | once, at INIT | `withPanels`, `reset()`, `new Robot(...)`, button bindings |
-| `initialize_loop()` | in a loop during INIT | alliance selection, display. No driving or intake; servos may go to their start position (decided 2026-11-28). The catapult may arm during INIT (decided 2026-12-01): the scheduler does not run in INIT, so the OpMode calls `robot.catapultInitLoop()` each loop (clears the bulk cache, runs the catapult) |
+| `initialize_loop()` | in a loop during INIT | alliance selection, display. No driving or intake; servos may go to their start position (decided 2026-11-28). The catapult arms at START, never during INIT (user, 2026-12-05; it armed during INIT from 2026-12-01). The OpMode still calls `robot.catapultInitLoop()` each INIT loop (clears the bulk cache, runs the catapult) so its state shows |
 | `preRun()` | once, at START | set the starting pose, schedule the Auto's sequence |
 | `run()` | in a loop after START | continuous inputs (sticks), then `super.run()`, then telemetry |
 
@@ -363,7 +364,7 @@ lists what exists, what is verified, what is still a placeholder, and the traps.
   subsystem is enough for its periodic() to run; to keep one from running, call
   `CommandScheduler.getInstance().unregisterSubsystem(...)`. Calling periodic() by hand as well runs it twice.
 - **The tag fix never writes to the Pinpoint** (since 2026-11-22): `pedro/ShiftedLocalizer` wraps it and adds an x/y
-  shift in software (`Drivetrain.shiftPosition`). Since 2026-12-05 A. TeleOp does not use the tag fix at all (`setUsedHere(false)`: a misread far HIVE flipped the heading; BACKLOG); piece 19's heading pull is there for when it comes back (`Drivetrain.shiftHeading`, `TagLocalizer.PULL_HEADING`, piece 19, 2026-12-04; the Autos never pull). The Autos stop
+  shift in software (`Drivetrain.shiftPosition`). In A. TeleOp (2026-12-05, user) the tags nudge x and y and pull the heading by small steps, but never set or replace the heading in one go (`setHeadingSetAllowed(false)`: a misread HIVE once replaced a right heading by one 180 deg off; BACKLOG) (`Drivetrain.shiftHeading`, `TagLocalizer.PULL_HEADING`, piece 19, 2026-12-04; the Autos never pull). The Autos stop
   saving the handover pose once STOP is requested and `MatchState` ignores impossible jumps: the last loop often read (0, 0, 0). Writing a full pose every camera picture put back an old heading
   (the far-start park ended 15 to 20 deg turned) and slowed the loop (20 to 39 ms). Use `setPose` only for a start
   pose. Loop now: about 8 ms standing, 14 ms driving with the camera on ("Loop Check").
@@ -371,7 +372,7 @@ lists what exists, what is verified, what is still a placeholder, and the traps.
 
 ## 8b. The far-start Auto and the Pinpoint test tools (2026-11-22)
 
-- "A. Auto: far start" (`opmodes/auto/FarStartAuto.java`): the catapult arms at INIT (and again at START), the robot drives to the
+- "A. Auto: far start" (`opmodes/auto/FarStartAuto.java`): the catapult arms at START, the robot drives to the
   shoot spot, `AimAndWaitForCell`, then once the cell is seen up it fires the 3 balls for real (if not armed it tries
   to arm for `ARM_WAIT_MS`, else it skips the shot), then parks in the LOADING ZONE. The start, the shoot spot and the park
   come from `field/FieldPositions` (see below). Writes a CSV log per run to `/sdcard/FIRST/biobuzz/` (pull it with

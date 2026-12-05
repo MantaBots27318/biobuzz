@@ -85,7 +85,7 @@ public class TagLocalizer extends SubsystemBase {
     private boolean driverHeadingToCheck;
     private boolean headingKnown = true;
     private boolean pullHeading;
-    private boolean usedHere = true;
+    private boolean headingSetAllowed = true;
     private double lastHeadingPullDeg;
     private String status = "waiting for a picture";
     private int tagsUsed;
@@ -141,9 +141,13 @@ public class TagLocalizer extends SubsystemBase {
         if (!known) setPoseKnown(false);
     }
 
-    /** False to ignore the tags in this OpMode (position and heading), whatever ENABLED says. */
-    public void setUsedHere(boolean used) {
-        usedHere = used;
+    /**
+     * False: the tags never set or replace the heading in one go (no setting an unknown heading, no check of a driver's
+     * or the Auto's heading); only the small pull (setPullHeading) may turn it. A misread HIVE gave a 180 deg
+     * replacement (2026-12-05).
+     */
+    public void setHeadingSetAllowed(boolean allowed) {
+        headingSetAllowed = allowed;
     }
 
     /** True to let the tags pull the heading as well as x and y (see PULL_HEADING). */
@@ -185,7 +189,7 @@ public class TagLocalizer extends SubsystemBase {
     }
 
     private void correct(long now) {
-        if (!ENABLED || !usedHere) {
+        if (!ENABLED) {
             status = "off";
             return;
         }
@@ -246,9 +250,11 @@ public class TagLocalizer extends SubsystemBase {
         }
 
         if (!headingKnown) {
-            setHeadingFromTags(est);
+            if (headingSetAllowed) setHeadingFromTags(est);
+            else status = "heading unknown: the tags may not set it here";
             return;
         }
+        if (!headingSetAllowed) driverHeadingToCheck = false;
         if (driverHeadingToCheck && !checkDriverHeading(est, at[3])) return;
 
         double[] robot = LocalizerLogic.robotFromCamera(est.camX, est.camY, at[3], CAMERA_FORWARD_IN, CAMERA_LEFT_IN);

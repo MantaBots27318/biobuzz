@@ -60,9 +60,28 @@ public class Vision extends SubsystemBase {
     private double lastFrameStamp = Double.NaN;
     private double latencyMs = 0;
     private int pollRateHz = POLL_RATE_HZ;
+    // The practice mat's red HIVE has its two tag groups the other way round (user, 2026-12-05): when true, 30-33
+    // and 34-37 are swapped as they are read. Off at every OpMode start, so it cannot stay on for a match
+    private boolean redHiveSwapped = false;
 
     public Vision(HardwareMap hardwareMap) {
         limelight = hardwareMap.get(Limelight3A.class, HardwareNames.LIMELIGHT);
+    }
+
+    /** Swaps the red HIVE's two tag groups (30-33 and 34-37) as they are read, or stops swapping. */
+    public void setRedHiveSwapped(boolean swapped) {
+        redHiveSwapped = swapped;
+    }
+
+    public boolean isRedHiveSwapped() {
+        return redHiveSwapped;
+    }
+
+    private int id(int raw) {
+        if (!redHiveSwapped) return raw;
+        if (raw >= 30 && raw <= 33) return raw + 4;
+        if (raw >= 34 && raw <= 37) return raw - 4;
+        return raw;
     }
 
     /** Starts the camera. Call it at START, not in the constructor, so INIT stays light. */
@@ -103,7 +122,7 @@ public class Vision extends SubsystemBase {
         for (LLResultTypes.FiducialResult f : result.getFiducialResults()) {
             Pose3D p = f.getTargetPoseCameraSpace();
             double toIn = toInches(p.getPosition().unit);
-            list.add(new Tag(f.getFiducialId(),
+            list.add(new Tag(id(f.getFiducialId()),
                     p.getPosition().x * toIn,
                     p.getPosition().y * toIn,
                     p.getPosition().z * toIn,

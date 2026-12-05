@@ -16,9 +16,9 @@ import org.firstinspires.ftc.teamcode.robot.HardwareNames;
  */
 @Configurable
 public class Intake extends SubsystemBase {
-    public static double COLLECT_POWER = 0.6;
+    public static double COLLECT_POWER = 0.4;
     // D-pad up on gamepad 2 (user, 2026-12-05)
-    public static double FAST_COLLECT_POWER = 1.0;
+    public static double FAST_COLLECT_POWER = 0.6;
     public static double EJECT_POWER = -0.6;
 
     // MotorEx only sends a new power when it changed, which avoids useless writes to the hub

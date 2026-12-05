@@ -124,9 +124,8 @@ public class AudienceStartAuto extends CommandOpMode {
         CommandScheduler.getInstance().setBulkReading(hardwareMap, LynxModule.BulkCachingMode.MANUAL);
         bulkCache = new BulkCache(hardwareMap);
         drivetrain = new Drivetrain(hardwareMap);
-        // The catapult arms during INIT, as in A. TeleOp (initialize_loop keeps it running)
+        // The catapult arms at START (preRun), never during INIT (user, 2026-12-05)
         shooting = new Shooting(hardwareMap);
-        shooting.arm();
         intake = new Intake(hardwareMap, new BatteryVoltage(hardwareMap));
         // Servos go to their start position during INIT
         flower = new FlowerIntake(hardwareMap);
@@ -168,7 +167,7 @@ public class AudienceStartAuto extends CommandOpMode {
         Pose garden = FieldPositions.garden(alliance);
         Pose gardenControl = FieldPositions.gardenControl(alliance);
 
-        // Arm again if INIT left it neither armed nor arming
+        // Arms at START, never during INIT (user, 2026-12-05)
         if (!shooting.isArmed() && !shooting.isArming()) shooting.arm();
         drivetrain.setAlliance(alliance);
         drivetrain.setPose(start);

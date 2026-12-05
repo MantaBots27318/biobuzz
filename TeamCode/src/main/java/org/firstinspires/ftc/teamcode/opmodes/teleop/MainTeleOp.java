@@ -88,10 +88,11 @@ public class MainTeleOp extends CommandOpMode {
         telemetry = TelemetryUtil.withPanels(telemetry);
         reset();
         robot = new Robot(hardwareMap);
-        // No tag position fix in A. TeleOp (user, 2026-12-05): a far HIVE read "up" while down put its tags on the
-        // wrong side, and the tags turned a right D-pad heading by 180 deg. The pose comes from the Auto (or the D-pad
-        // heading with no Auto) and the Pinpoint. The camera aim (R1) still uses the tags
-        robot.localizer.setUsedHere(false);
+        // The tags nudge x and y and pull the heading by small steps (at most 20 deg off), but never set or replace it
+        // in one go (user, 2026-12-05): a misread HIVE put its tags on the wrong side and the one-time check turned a
+        // right D-pad heading by 180 deg
+        robot.localizer.setHeadingSetAllowed(false);
+        robot.localizer.setPullHeading(true);
         logClock.reset();
         log.open("teleop", "time_ms,phase,loop_ms,g1_held,g2_held,pressed,"
                 + "g1_lx,g1_ly,g1_rx,g1_ry,g1_lt,g1_rt,g2_lx,g2_ly,g2_rx,g2_ry,g2_lt,g2_rt,"
@@ -138,15 +139,16 @@ public class MainTeleOp extends CommandOpMode {
                 () -> false,
                 robot.intake));
         operator.getGamepadButton(GamepadKeys.Button.DPAD_DOWN).whenPressed(robot.shooting::arm);
+        // Operator: D-pad left swaps the red HIVE's two tag groups, for the practice mat where they are the other way
+        // round (user, 2026-12-05). Off at every start; never press it on a real field
+        operator.getGamepadButton(GamepadKeys.Button.DPAD_LEFT).whenPressed(
+                () -> robot.vision.setRedHiveSwapped(!robot.vision.isRedHiveSwapped()));
         // Operator: each press moves the FLOWER intake servo to its other position
         operator.getGamepadButton(GamepadKeys.Button.SQUARE)
                 .whenPressed(new InstantCommand(robot.flower::cycle, robot.flower));
 
         // Servos go to their start position during INIT
         robot.flower.stow();
-
-        // The catapult arms during INIT (its periodic() is called by hand in initialize_loop())
-        robot.shooting.arm();
 
         // Operator: shoot fires the catapult when it is armed; the wall safety decides, the bypass overrides it
         operator.getGamepadButton(SHOOT_BUTTON).whenPressed(this::shoot);
@@ -190,7 +192,7 @@ public class MainTeleOp extends CommandOpMode {
 
     @Override
     public void preRun() {
-        // Not armed and not driving down (INIT arming was interrupted): try once more
+        // Arms at START, never during INIT (user, 2026-12-05)
         if (!robot.shooting.isArmed() && !robot.shooting.isArming()) robot.shooting.arm();
         robot.drivetrain.setAlliance(alliance);
         robot.aim.setAlliance(alliance);
@@ -213,10 +215,12 @@ public class MainTeleOp extends CommandOpMode {
             robot.localizer.setPoseKnown(false);
             headingSource = "the D-pad";
         } else {
-            // Nothing known: robot-centric until agreeing tag readings set the heading and the position. The
-            // Pinpoint still holds the last run's x and y, so they are not known either
-            robot.localizer.setHeadingKnown(false);
+            // Nothing chosen: the robot is taken as facing away from the driver (user, 2026-12-05), as a SHARE press
+            // at START. The Pinpoint still holds the last run's x and y, so the position is not known
+            robot.drivetrain.resetHeading();
+            robot.localizer.setHeadingFromDriver();
             robot.localizer.setPoseKnown(false);
+            headingSource = "default: facing away from the driver";
         }
     }
 
@@ -264,10 +268,10 @@ public class MainTeleOp extends CommandOpMode {
         telemetry.addData("Battery", "%.1f V", robot.battery.volts());
         // The Pinpoint keeps counting between OpModes, so an unknown position would show the last run's numbers
         telemetry.addData("Pose", robot.localizer.isPoseTrusted() ? robot.drivetrain.pose().toString()
-                : (robot.localizer.isHeadingKnown() ? "NOT KNOWN: no Auto before (tags off in TeleOp)" : "NOT KNOWN: heading unknown")
+                : (robot.localizer.isHeadingKnown() ? "NOT KNOWN YET: no tag seen yet" : "NOT KNOWN: heading unknown")
                 + " (shows " + robot.drivetrain.pose() + ")");
         // The localizer's status is the last thing that happened: after an unplug it would keep saying "corrected"
-        telemetry.addData("Tags", robot.vision.isConnected() ? "off in TeleOp (Auto pose + Pinpoint); camera aim on"
+        telemetry.addData("Tags", robot.vision.isConnected() ? robot.localizer.getStatus()
                 : "LIMELIGHT NOT CONNECTED (no camera aim)");
         telemetry.addData("Shot safety", isBypassHeld() ? "BYPASS (safety off, " + robot.shotSafety.line() + ")"
                 : robot.shotSafety.line());
@@ -278,7 +282,7 @@ public class MainTeleOp extends CommandOpMode {
                 robot.shotSafety.worstSensorReadMs());
         if (shotShown && shotTimer.milliseconds() < SHOT_SHOWN_MS) telemetry.addLine(shotText);
         if (goShoot.isScheduled()) {
-            telemetry.addData("Go shoot", goShootBlocked ? "POSITION NOT KNOWN (no Auto before): not driving, aiming only"
+            telemetry.addData("Go shoot", goShootBlocked ? "POSITION NOT KNOWN: not driving, aiming only (let a tag in)"
                     : goShootReadyShown ? "aimed" : "driving or aiming");
         }
         telemetry.addData("Aim", "%s, error %.1f deg%s", robot.aim.getTargetName(), robot.aim.getErrorDeg(),
@@ -287,6 +291,9 @@ public class MainTeleOp extends CommandOpMode {
             telemetry.addData("R1 aim", "from the pose (no tag in view), error %.1f deg", robot.aim.getPoseErrorDeg());
         } else if (!aimSource.isEmpty()) {
             telemetry.addData("R1 aim", aimSource);
+        }
+        if (robot.vision.isRedHiveSwapped()) {
+            telemetry.addLine("RED HIVE TAGS SWAPPED (practice mat only; gamepad 2 D-pad left to undo)");
         }
         telemetry.addData("Flower intake", robot.flower.status());
         telemetry.addData("Log", log.getStatus());

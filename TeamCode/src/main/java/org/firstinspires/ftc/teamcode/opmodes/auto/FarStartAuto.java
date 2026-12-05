@@ -91,9 +91,8 @@ public class FarStartAuto extends CommandOpMode {
         // Servos go to their start position during INIT
         flower = new FlowerIntake(hardwareMap);
         flower.stow();
-        // The catapult arms during INIT, as in A. TeleOp (initialize_loop keeps it running)
+        // The catapult arms at START (preRun), never during INIT (user, 2026-12-05)
         shooting = new Shooting(hardwareMap);
-        shooting.arm();
         steps = new AutoSteps(drivetrain, shooting, runTime);
         steps.applyDriveSpeedLimit();
         // Vision first, then Hives, then the others: each reads the one before it
@@ -128,7 +127,7 @@ public class FarStartAuto extends CommandOpMode {
         // Where our HIVE is (its pivot), for facing it from the Pinpoint while the cell is not up
         Pose hive = p.of(TagMap.PIVOT_X_IN, TagMap.PIVOT_Y_IN, 0);
 
-        // Arm again if INIT left it neither armed nor arming
+        // Arms at START, never during INIT (user, 2026-12-05)
         if (!shooting.isArmed() && !shooting.isArming()) shooting.arm();
         drivetrain.setAlliance(alliance);
         aim.setAlliance(alliance);

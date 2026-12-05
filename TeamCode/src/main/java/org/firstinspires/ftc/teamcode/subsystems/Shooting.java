@@ -33,7 +33,7 @@ public class Shooting extends SubsystemBase {
     public static double SHOOT_TIME_MS = 180;
 
     // Arming: drives down until a rest switch is pressed, then keeps pushing down at this power (ARMED)
-    public static double ARM_POWER = 0.75;
+    public static double ARM_POWER = 0.85;
     /**
      * If no rest switch clicks within this time, the catapult counts as ARMED anyway: it has had time to reach the
      * bottom (user, 2026-12-03). It keeps pushing down; the Driver Hub says the switch was not seen.
@@ -57,6 +57,9 @@ public class Shooting extends SubsystemBase {
     private double lastPosition = 0;
     private double velocity = 0; // ticks per second
     private double lastPower = 0;
+    // Which motors push during a shot: both, except for the Shooting Bench's one-motor test shots
+    private boolean shotLeftOn = true;
+    private boolean shotRightOn = true;
     // Switches are read once per loop, at the start of periodic() (each read is a hub request).
     // The counters are for diagnosing missed presses: how many presses each switch showed us.
     private boolean leftRaw, rightRaw, leftPressed, rightPressed;
@@ -104,8 +107,21 @@ public class Shooting extends SubsystemBase {
         enter(State.SHOOTING);
     }
 
+    /**
+     * Test only (Shooting Bench): one shot with only the left (true) or only the right (false) motor, at POWER for
+     * SHOOT_TIME_MS, whatever the state, to check each motor turns the catapult the right way. Ignored while shooting.
+     */
+    public void shootOneMotor(boolean left) {
+        if (state == State.SHOOTING) return;
+        shotLeftOn = left;
+        shotRightOn = !left;
+        enter(State.SHOOTING);
+    }
+
     /** Motors off, also cancels arming. */
     public void stop() {
+        shotLeftOn = true;
+        shotRightOn = true;
         enter(State.OFF);
         setPower(0);
     }
@@ -206,8 +222,10 @@ public class Shooting extends SubsystemBase {
                 break;
 
             case SHOOTING:
-                setPower(POWER);
+                setShotPower(POWER);
                 if (timer.milliseconds() >= SHOOT_TIME_MS) {
+                    shotLeftOn = true;
+                    shotRightOn = true;
                     enter(State.OFF);
                     setPower(0);
                 }
@@ -244,5 +262,12 @@ public class Shooting extends SubsystemBase {
         // of each one is set in the Driver Hub configuration
         leftMotor.set(-power);
         rightMotor.set(power);
+    }
+
+    /** Like setPower(), but a motor left out of a one-motor test shot gets 0. */
+    private void setShotPower(double power) {
+        lastPower = power;
+        leftMotor.set(shotLeftOn ? -power : 0);
+        rightMotor.set(shotRightOn ? power : 0);
     }
 }
