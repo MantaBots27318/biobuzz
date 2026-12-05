@@ -363,8 +363,7 @@ lists what exists, what is verified, what is still a placeholder, and the traps.
   subsystem is enough for its periodic() to run; to keep one from running, call
   `CommandScheduler.getInstance().unregisterSubsystem(...)`. Calling periodic() by hand as well runs it twice.
 - **The tag fix never writes to the Pinpoint** (since 2026-11-22): `pedro/ShiftedLocalizer` wraps it and adds an x/y
-  shift in software (`Drivetrain.shiftPosition`). In A. TeleOp the tags also pull the heading the same way
-  (`Drivetrain.shiftHeading`, `TagLocalizer.PULL_HEADING`, piece 19, 2026-12-04); the Autos do not. The Autos stop
+  shift in software (`Drivetrain.shiftPosition`). Since 2026-12-05 A. TeleOp does not use the tag fix at all (`setUsedHere(false)`: a misread far HIVE flipped the heading; BACKLOG); piece 19's heading pull is there for when it comes back (`Drivetrain.shiftHeading`, `TagLocalizer.PULL_HEADING`, piece 19, 2026-12-04; the Autos never pull). The Autos stop
   saving the handover pose once STOP is requested and `MatchState` ignores impossible jumps: the last loop often read (0, 0, 0). Writing a full pose every camera picture put back an old heading
   (the far-start park ended 15 to 20 deg turned) and slowed the loop (20 to 39 ms). Use `setPose` only for a start
   pose. Loop now: about 8 ms standing, 14 ms driving with the camera on ("Loop Check").

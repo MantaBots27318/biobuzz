@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import com.seattlesolvers.solverslib.command.Command;
 import com.seattlesolvers.solverslib.command.CommandOpMode;
 import com.seattlesolvers.solverslib.command.DeferredCommand;
+import com.seattlesolvers.solverslib.command.FunctionalCommand;
 import com.seattlesolvers.solverslib.command.InstantCommand;
 import com.seattlesolvers.solverslib.command.RunCommand;
 import com.seattlesolvers.solverslib.command.SequentialCommandGroup;
@@ -40,6 +41,8 @@ public class MainTeleOp extends CommandOpMode {
     // Hold it to shoot even when the safety says no (for when the position is wrong)
     public static GamepadKeys.Button BYPASS_BUTTON = GamepadKeys.Button.LEFT_BUMPER;
     public static long SHOT_SHOWN_MS = 1000;
+    // Gamepad 2: L2 pressed further than this makes D-pad up collect at the normal power instead of full
+    public static double SLOW_COLLECT_TRIGGER = 0.5;
     public static int REFUSED_RUMBLE_MS = 300;
     public static int UNKNOWN_RUMBLE_MS = 900;
     public static int READY_RUMBLE_MS = 200;
@@ -85,9 +88,10 @@ public class MainTeleOp extends CommandOpMode {
         telemetry = TelemetryUtil.withPanels(telemetry);
         reset();
         robot = new Robot(hardwareMap);
-        // The tags keep the heading right, like x and y: a heading handed over a few degrees off stayed off all
-        // match and go shoot faced the wrong way (user, 2026-12-04)
-        robot.localizer.setPullHeading(true);
+        // No tag position fix in A. TeleOp (user, 2026-12-05): a far HIVE read "up" while down put its tags on the
+        // wrong side, and the tags turned a right D-pad heading by 180 deg. The pose comes from the Auto (or the D-pad
+        // heading with no Auto) and the Pinpoint. The camera aim (R1) still uses the tags
+        robot.localizer.setUsedHere(false);
         logClock.reset();
         log.open("teleop", "time_ms,phase,loop_ms,g1_held,g2_held,pressed,"
                 + "g1_lx,g1_ly,g1_rx,g1_ry,g1_lt,g1_rt,g2_lx,g2_ly,g2_rx,g2_ry,g2_lt,g2_rt,"
@@ -122,10 +126,17 @@ public class MainTeleOp extends CommandOpMode {
                 .whenPressed(robot.shooting::arm);
         operator.getGamepadButton(GamepadKeys.Button.CIRCLE)
                 .whenHeld(new StartEndCommand(robot.intake::eject, robot.intake::stop, robot.intake));
-        // Operator: D-pad up collects at full power while held (it does not arm); D-pad down arms without the intake
-        // (user, 2026-12-05)
-        operator.getGamepadButton(GamepadKeys.Button.DPAD_UP)
-                .whenHeld(new StartEndCommand(robot.intake::collectFast, robot.intake::stop, robot.intake));
+        // Operator: D-pad up collects while held (it does not arm): full power, or the normal power while L2 is held,
+        // switching at once when L2 changes; D-pad down arms without the intake (user, 2026-12-05)
+        operator.getGamepadButton(GamepadKeys.Button.DPAD_UP).whenHeld(new FunctionalCommand(
+                () -> { },
+                () -> {
+                    if (isSlowCollectHeld()) robot.intake.collect();
+                    else robot.intake.collectFast();
+                },
+                interrupted -> robot.intake.stop(),
+                () -> false,
+                robot.intake));
         operator.getGamepadButton(GamepadKeys.Button.DPAD_DOWN).whenPressed(robot.shooting::arm);
         // Operator: each press moves the FLOWER intake servo to its other position
         operator.getGamepadButton(GamepadKeys.Button.SQUARE)
@@ -245,7 +256,7 @@ public class MainTeleOp extends CommandOpMode {
 
         loopTimer.tick();
         telemetry.addData("Drive", fieldCentric ? "FIELD-CENTRIC (Triangle to switch)"
-                : fieldCentricWanted ? "ROBOT-CENTRIC (field-centric waits for the heading: show a tag)"
+                : fieldCentricWanted ? "ROBOT-CENTRIC (field-centric waits for the heading: press SHARE facing away)"
                 : "ROBOT-CENTRIC (Triangle to switch)");
         telemetry.addData("Heading", headingSource.isEmpty() ? "UNKNOWN" : "from " + headingSource);
         telemetry.addData("Catapult", catapultLine());
@@ -253,11 +264,11 @@ public class MainTeleOp extends CommandOpMode {
         telemetry.addData("Battery", "%.1f V", robot.battery.volts());
         // The Pinpoint keeps counting between OpModes, so an unknown position would show the last run's numbers
         telemetry.addData("Pose", robot.localizer.isPoseTrusted() ? robot.drivetrain.pose().toString()
-                : (robot.localizer.isHeadingKnown() ? "NOT KNOWN YET: no tag seen yet" : "NOT KNOWN YET: heading unknown")
+                : (robot.localizer.isHeadingKnown() ? "NOT KNOWN: no Auto before (tags off in TeleOp)" : "NOT KNOWN: heading unknown")
                 + " (shows " + robot.drivetrain.pose() + ")");
         // The localizer's status is the last thing that happened: after an unplug it would keep saying "corrected"
-        telemetry.addData("Tags", robot.vision.isConnected() ? robot.localizer.getStatus()
-                : "LIMELIGHT NOT CONNECTED (Pinpoint only)");
+        telemetry.addData("Tags", robot.vision.isConnected() ? "off in TeleOp (Auto pose + Pinpoint); camera aim on"
+                : "LIMELIGHT NOT CONNECTED (no camera aim)");
         telemetry.addData("Shot safety", isBypassHeld() ? "BYPASS (safety off, " + robot.shotSafety.line() + ")"
                 : robot.shotSafety.line());
         telemetry.addData("Sensors", robot.shotSafety.sensorsLine());
@@ -267,7 +278,7 @@ public class MainTeleOp extends CommandOpMode {
                 robot.shotSafety.worstSensorReadMs());
         if (shotShown && shotTimer.milliseconds() < SHOT_SHOWN_MS) telemetry.addLine(shotText);
         if (goShoot.isScheduled()) {
-            telemetry.addData("Go shoot", goShootBlocked ? "POSITION NOT KNOWN: not driving, aiming only (let a tag in)"
+            telemetry.addData("Go shoot", goShootBlocked ? "POSITION NOT KNOWN (no Auto before): not driving, aiming only"
                     : goShootReadyShown ? "aimed" : "driving or aiming");
         }
         telemetry.addData("Aim", "%s, error %.1f deg%s", robot.aim.getTargetName(), robot.aim.getErrorDeg(),
@@ -351,6 +362,10 @@ public class MainTeleOp extends CommandOpMode {
     }
 
     /** One row per loop. Cheap on purpose: the text is built only from two bit masks. */
+    private boolean isSlowCollectHeld() {
+        return gamepad2.left_trigger > SLOW_COLLECT_TRIGGER;
+    }
+
     private void writeLogRow(String phase) {
         long now = System.nanoTime();
         double loopMs = lastRowNs == 0 ? 0 : (now - lastRowNs) / 1e6;
@@ -365,7 +380,7 @@ public class MainTeleOp extends CommandOpMode {
         lastHeld2 = held2;
         Pose pose = robot.drivetrain.pose();
         boolean poseOk = pose != null;
-        String intakeCmd = gamepad2.dpad_up ? "collect fast" : gamepad2.cross ? "collect" : gamepad2.circle ? "eject" : "off";
+        String intakeCmd = gamepad2.dpad_up ? (isSlowCollectHeld() ? "collect (L2)" : "collect fast") : gamepad2.cross ? "collect" : gamepad2.circle ? "eject" : "off";
         log.row(Math.round(logClock.milliseconds()), phase, r2(loopMs),
                 h1, h2, pressed,
                 r2(gamepad1.left_stick_x), r2(gamepad1.left_stick_y), r2(gamepad1.right_stick_x),

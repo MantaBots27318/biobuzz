@@ -74,7 +74,7 @@ We drive with PlayStation controllers, so buttons go by their PlayStation names:
 | 1 (driver) | D-pad during init (TeleOp with no Auto before it) | Which way the robot faces, from the driver's view: Up = away from me, Left = my left, Down = toward me, Right = my right. Nothing pressed: the tags set the heading |
 | 2 (operator) | Hold Cross | Intake: collect (half power). Pressing it also arms the catapult: it drives down to its rest switches, then motors off |
 | 2 (operator) | Hold Circle | Intake: eject |
-| 2 (operator) | Hold D-pad up | Intake: collect at full power (does not arm the catapult) |
+| 2 (operator) | Hold D-pad up | Intake: collect at full power; with L2 held too, at the normal power (switches at once). Does not arm the catapult |
 | 2 (operator) | Press D-pad down | Arm the catapult without the intake: it drives down to its rest switches, then motors off |
 | 2 (operator) | RIGHT_BUMPER (R1) | Shoot: fires the catapult only when it is armed (a rest switch pressed; it arms during INIT). Refused with a short rumble on gamepad 2 only and "CATAPULT NOT ARMED: press Cross" otherwise. After a shot the motors are off until Cross arms it again. Also refused (short rumble) if a back corner is or will be less than 10 in. from a wall; long rumble on gamepad 2 if the position is unknown. The driver's gamepad never rumbles for R1 |
 | 2 (operator) | Hold LEFT_BUMPER (L1) | Bypass: while held, R1 fires right away with no check at all (not armed, wall safety, position) |

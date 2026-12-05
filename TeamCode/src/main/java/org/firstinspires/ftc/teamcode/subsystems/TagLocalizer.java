@@ -85,6 +85,7 @@ public class TagLocalizer extends SubsystemBase {
     private boolean driverHeadingToCheck;
     private boolean headingKnown = true;
     private boolean pullHeading;
+    private boolean usedHere = true;
     private double lastHeadingPullDeg;
     private String status = "waiting for a picture";
     private int tagsUsed;
@@ -140,6 +141,11 @@ public class TagLocalizer extends SubsystemBase {
         if (!known) setPoseKnown(false);
     }
 
+    /** False to ignore the tags in this OpMode (position and heading), whatever ENABLED says. */
+    public void setUsedHere(boolean used) {
+        usedHere = used;
+    }
+
     /** True to let the tags pull the heading as well as x and y (see PULL_HEADING). */
     public void setPullHeading(boolean pull) {
         pullHeading = pull;
@@ -179,7 +185,7 @@ public class TagLocalizer extends SubsystemBase {
     }
 
     private void correct(long now) {
-        if (!ENABLED) {
+        if (!ENABLED || !usedHere) {
             status = "off";
             return;
         }

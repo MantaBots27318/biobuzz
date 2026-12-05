@@ -2,6 +2,18 @@
 
 ## To do at the robot (nothing here has run on the robot yet unless it says so)
 
+- **A far HIVE is read "up" while it is down, and the tags then flip the heading by 180 deg (found 2026-12-05,
+  practice mat, blue).** Hive State Test said a red cell was up while it was down. The tag fix placed that HIVE's tags
+  on the wrong side and replaced a right D-pad heading by one 180 deg off ("the driver's was 180 deg off", logs
+  teleop-1796484090578 and -1796484538513), so all the controls were reversed. Likely cause: up/down comes from the tag
+  height, computed with the camera tilt (37 deg) and height (12.5 in.); a small tilt error grows with distance, so the
+  far HIVE is misread (or the practice HIVE is not built to the official heights). **Done for the competition
+  (2026-12-05, user): no tag position fix in A. TeleOp** (`TagLocalizer.setUsedHere(false)`); the Autos keep it.
+  To do after: measure the tilt with Hive State Test (a down cell should read about 23 in. above the camera, an up
+  one about 37, at every distance); use only near tags for up/down and the position fix; then turn the TeleOp fix
+  (and piece 19's heading pull) back on.
+- **Log the alliance in the TeleOp log (found 2026-12-05).** The `teleop-*.csv` has no alliance column, so a blue
+  run cannot be told from a red one afterwards.
 - **Go shoot is rough (user, 2026-11-30, "maybe a PID would be nice, just maybe").** It drives at full speed and,
   pressed again at the spot, jolts each time. Cause: every press builds a new Pedro path from where the robot is;
   near the spot that path is tiny but still starts at full power; the "skip" distance is only 0.5 in. Ideas: skip
