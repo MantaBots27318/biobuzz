@@ -68,7 +68,7 @@ We drive with PlayStation controllers, so buttons go by their PlayStation names:
 | 1 (driver) | Right stick (X axis) | Rotation |
 | 1 (driver) | Press Triangle | Switch field-centric / robot-centric (field-centric at start; robot-centric until the heading is known) |
 | 1 (driver) | BACK (SHARE) | Reset the heading: press it when the robot faces away from the driver |
-| 1 (driver) | Hold RIGHT_BUMPER | Turn by itself to face the up CELL of our HIVE (needs a tag in view; the right stick turns again on release) |
+| 1 (driver) | Hold RIGHT_BUMPER (R1) | Turn by itself to face our HIVE: with the camera when a tag is in view (the up CELL), else from the robot's position when it is known (the HIVE's centre); position unknown and no tag: the right stick turns as usual. The right stick turns again on release |
 | 1 (driver) | Hold LEFT_BUMPER (L1) | Go shoot: drives to the shoot spot of the half of the field the robot is in (back edge 12 in. off the wall, in line with our HIVE, facing it), then turns to aim if a tag is in view; one short rumble when aimed. Letting go stops it and the sticks drive again. With the position not known yet (no Auto before, no tag seen), it does not drive: long rumble, it only aims |
 | 1 (driver) | Square / Circle during init | Choose the blue / red alliance |
 | 1 (driver) | D-pad during init (TeleOp with no Auto before it) | Which way the robot faces, from the driver's view: Up = away from me, Left = my left, Down = toward me, Right = my right. Nothing pressed: the tags set the heading |

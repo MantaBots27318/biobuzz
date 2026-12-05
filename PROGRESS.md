@@ -20,3 +20,4 @@ Legend: [ ] to do, [>] in progress, [~] built but not tested (placeholder values
 - [~] 16. "A. Auto: audience start" (the teammate's AutoPath, the close start) with the real shot, and one positions file for every start, shoot spot and park (brief: briefs/phase1-piece16.md, branch `shooting-test`, added 2026-12-03)
 - [~] 17. Audience start, full route: shoot 2, feed and shoot 2, garden pickup, shoot again, park; AprilTag position fix on in both Autos (brief: briefs/phase1-piece17.md, branch `shooting-test`, added 2026-12-03)
 - [>] 18. Audience start: watch the HIVE up to 3 s after shot 2; if it tips, shoot 3 from the far-side spot (brief: briefs/phase1-piece18.md, branch `shooting-test`, added 2026-12-03)
+- [~] 19. The TeleOp keeps the heading right: the tags pull it like x and y, and the Auto no longer hands over a (0, 0, 0) pose from its last loop (brief: briefs/phase1-piece19.md, branch `shooting-test`, added 2026-12-04)

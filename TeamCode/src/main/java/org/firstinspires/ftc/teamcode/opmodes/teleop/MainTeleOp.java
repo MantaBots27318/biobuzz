@@ -20,6 +20,7 @@ import com.seattlesolvers.solverslib.pedroCommand.FollowPathCommand;
 
 import org.firstinspires.ftc.teamcode.field.FieldPositions;
 import org.firstinspires.ftc.teamcode.robot.Robot;
+import org.firstinspires.ftc.teamcode.subsystems.HiveAim;
 import org.firstinspires.ftc.teamcode.subsystems.ShotSafety;
 import org.firstinspires.ftc.teamcode.util.Alliance;
 import org.firstinspires.ftc.teamcode.util.AllianceChoice;
@@ -55,6 +56,7 @@ public class MainTeleOp extends CommandOpMode {
     private Command goShoot;
     private boolean goShootReadyShown;
     private boolean goShootBlocked;
+    private String aimSource = "";
     private final ElapsedTime shotTimer = new ElapsedTime();
     private boolean shotShown;
     private String shotText = "";
@@ -83,12 +85,16 @@ public class MainTeleOp extends CommandOpMode {
         telemetry = TelemetryUtil.withPanels(telemetry);
         reset();
         robot = new Robot(hardwareMap);
+        // The tags keep the heading right, like x and y: a heading handed over a few degrees off stayed off all
+        // match and go shoot faced the wrong way (user, 2026-12-04)
+        robot.localizer.setPullHeading(true);
         logClock.reset();
         log.open("teleop", "time_ms,phase,loop_ms,g1_held,g2_held,pressed,"
                 + "g1_lx,g1_ly,g1_rx,g1_ry,g1_lt,g1_rt,g2_lx,g2_ly,g2_rx,g2_ry,g2_lt,g2_rt,"
                 + "catapult_state,armed,switch_left,switch_right,catapult_pos,catapult_power,shot_result,"
                 + "safety_status,safety_gap_in,bypass_held,intake_cmd,flower,"
-                + "pose_x,pose_y,heading_deg,pose_trusted,drive_mode,go_shoot,limelight,battery_v");
+                + "pose_x,pose_y,heading_deg,pose_trusted,drive_mode,go_shoot,limelight,battery_v,"
+                + "heading_off_deg,heading_pull_deg,loc_status");
 
         // If an Auto just ran, reuse its alliance and pose
         poseFromAuto = MatchState.isFresh();
@@ -209,8 +215,21 @@ public class MainTeleOp extends CommandOpMode {
         // Driver: while RIGHT_BUMPER is held and a tag of our HIVE is in view, the robot turns by itself to face it
         // While go shoot runs, its command drives and the sticks are ignored
         if (!goShoot.isScheduled()) {
-            boolean aiming = gamepad1.right_bumper && robot.aim.hasTarget();
-            double turn = aiming ? robot.aim.turnPower() : -gamepad1.right_stick_x;
+            double turn = -gamepad1.right_stick_x;
+            if (gamepad1.right_bumper) {
+                // The camera when a tag is in view, else the pose when it is trusted, else the stick as usual
+                if (robot.aim.hasTarget()) {
+                    turn = robot.aim.turnPower();
+                    aimSource = "camera";
+                } else if (HiveAim.POSE_AIM_ENABLED && robot.localizer.isPoseTrusted()) {
+                    turn = robot.aim.turnPowerFromPose(robot.drivetrain.pose());
+                    aimSource = "pose";
+                } else {
+                    aimSource = "none (no tag, position unknown)";
+                }
+            } else {
+                aimSource = "";
+            }
             if (fieldCentric) {
                 robot.drivetrain.driveFieldCentric(-gamepad1.left_stick_y, -gamepad1.left_stick_x, turn);
             } else {
@@ -248,6 +267,11 @@ public class MainTeleOp extends CommandOpMode {
         }
         telemetry.addData("Aim", "%s, error %.1f deg%s", robot.aim.getTargetName(), robot.aim.getErrorDeg(),
                 robot.aim.isAimed() ? " (aimed)" : "");
+        if (aimSource.equals("pose")) {
+            telemetry.addData("R1 aim", "from the pose (no tag in view), error %.1f deg", robot.aim.getPoseErrorDeg());
+        } else if (!aimSource.isEmpty()) {
+            telemetry.addData("R1 aim", aimSource);
+        }
         telemetry.addData("Flower intake", robot.flower.status());
         telemetry.addData("Log", log.getStatus());
         telemetry.update();
@@ -349,7 +373,9 @@ public class MainTeleOp extends CommandOpMode {
                 robot.flower.status(),
                 poseOk ? r2(pose.x()) : "", poseOk ? r2(pose.y()) : "",
                 poseOk ? r2(Math.toDegrees(pose.heading())) : "", robot.localizer.isPoseTrusted(), driveMode,
-                goShoot != null && goShoot.isScheduled(), robot.vision.isConnected(), r2(robot.battery.volts()));
+                goShoot != null && goShoot.isScheduled(), robot.vision.isConnected(), r2(robot.battery.volts()),
+                r2(robot.localizer.getHeadingDisagreementDeg()), r2(robot.localizer.getLastHeadingPullDeg()),
+                robot.localizer.getStatus());
         shotResult = "";
     }
 
@@ -387,8 +413,10 @@ public class MainTeleOp extends CommandOpMode {
 
     /** Turns toward the HIVE while a tag is in view; without one the robot stays still where the path left it. */
     private void aimAtHive() {
-        // The last manual power stays applied, so losing the tag mid-turn must send a stop, not nothing
-        double turn = robot.aim.hasTarget() ? robot.aim.turnPower() : 0;
+        // The last manual power stays applied, so losing the tag mid-turn must send a stop, not nothing. With no tag,
+        // the pose finishes the turn (the path can end before its heading is reached)
+        double turn = robot.aim.hasTarget() ? robot.aim.turnPower()
+                : robot.localizer.isPoseTrusted() ? robot.aim.turnPowerFromPose(robot.drivetrain.pose()) : 0;
         robot.drivetrain.driveFieldCentric(0, 0, turn);
         if (!robot.aim.hasTarget()) return;
         if (robot.aim.isAimed() && !goShootReadyShown) {

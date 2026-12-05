@@ -91,6 +91,11 @@ public class Drivetrain extends SubsystemBase {
         ((ShiftedLocalizer) follower.localizer).shift(dx, dy);
     }
 
+    /** Turns the heading by dRad for the tag correction, keeping x and y. Nothing is written to the Pinpoint. */
+    public void shiftHeading(double dRad) {
+        ((ShiftedLocalizer) follower.localizer).shiftHeading(dRad);
+    }
+
     private double driverForward() {
         double deg = RED_DRIVER_FORWARD_DEG + (alliance == Alliance.BLUE ? 180 : 0);
         return Math.toRadians(deg);
