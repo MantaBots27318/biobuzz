@@ -98,13 +98,17 @@ teamcode/
 ├── opmodes/
 │   ├── teleop/MainTeleOp.java   "A. TeleOp": the match TeleOp
 │   ├── auto/FarStartAuto.java   "A. Auto: far start": the match Auto, one for both alliances
+│   ├── auto/AudienceStartAuto.java "A. Auto: audience start": the close start: 3 shots, intake feed, garden pick-up, park (no HIVE check)
+│   ├── auto/ParkOnlyAuto.java   "A. Auto: park only": far start, off the wall, park in the LOADING ZONE; no shot, no camera (2026-12-05)
+│   ├── auto/AutoSteps.java      what both match Autos share: the shot, park legs, match clock and their settings
 │   ├── auto/MainAuto.java       "Old Auto (placeholder)", group Test: the first template, placeholder poses
-│   └── test/                    SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors), PinpointCheck (pod status, sockets, directions)
+│   └── test/                    ShootingPidTuner ("Shooting Bench": arm, shoot, stop the catapult), ShootingTest (catapult test), SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors), PinpointCheck (pod status, sockets, directions), Inspection (arms the catapult at INIT, nothing else)
 ├── subsystems/                  1 class = 1 mechanism
 │   ├── Drivetrain.java          drivetrain (holds the Pedro Follower)
 │   ├── Intake.java              example mechanism, the template to copy
 │   ├── FlowerIntake.java        the FLOWER intake servo: stowed or FLOWER position (optional, stowed at INIT)
 │   ├── Vision.java              the Limelight: AprilTags in view
+│   ├── Shooting.java            the catapult: arm() drives down to the rest switches then motors off, shoot() when armed, no hold (required in Robot)
 │   ├── Hives.java               which CELL of each HIVE is up (from the tags)
 │   ├── HiveAim.java             how much to turn to face the up CELL (Limelight only)
 │   ├── TagLocalizer.java        nudges the Pinpoint x and y toward what the tags say
@@ -114,7 +118,8 @@ teamcode/
 ├── robot/
 │   ├── Robot.java               creates and registers every subsystem, enables bulk reads
 │   ├── HardwareNames.java       ALL hardware configuration names (the file itself: res/xml/biobuzz_robot.xml)
-│   └── BatteryVoltage.java      battery voltage (re-read every 500 ms) and compensation
+│   ├── BatteryVoltage.java      battery voltage (re-read every 500 ms) and compensation
+│   └── BulkCache.java           clears every hub's bulk cache (INIT loops only: the scheduler does not run then)
 ├── vision/
 │   ├── TagMap.java              where each AprilTag is on the field + camera position from a tag
 │   ├── HiveLogic.java           the maths behind "is this CELL up?" (no hardware)
@@ -122,6 +127,8 @@ teamcode/
 │   ├── WallSafetyLogic.java     the maths behind the back-wall shot safety and the sensor beams (no hardware)
 │   ├── SensorTrack.java         median, frozen and lost checks for one distance sensor (no hardware)
 │   └── LocalizerLogic.java      the maths behind the position correction (no hardware)
+├── field/
+│   └── FieldPositions.java      EVERY start, shoot spot and park position (blue side, turned for red), editable in Panels
 ├── pedro/
 │   ├── Constants.java           Pedro settings (TODO values to fill in after AutoTune)
 │   ├── Tuning.java              registers the AutoTune procedures
@@ -141,7 +148,7 @@ teamcode/
 | Anything | `TeamCode/README.md` (rules, wiring, gamepad controls, Git workflow) |
 | TeleOp / gamepads | `opmodes/teleop/MainTeleOp.java`, the "Gamepad controls" section of the README, section 6 below |
 | New mechanism | `subsystems/Intake.java` (template), `robot/Robot.java`, `robot/HardwareNames.java` |
-| Autonomous | `opmodes/auto/FarStartAuto.java`, `util/Alliance.java`, `util/AllianceChoice.java`, `util/MatchState.java` |
+| Autonomous | `opmodes/auto/FarStartAuto.java`, `opmodes/auto/AudienceStartAuto.java`, `field/FieldPositions.java`, `util/Alliance.java`, `util/AllianceChoice.java`, `util/MatchState.java` |
 | Anything with the Limelight / AprilTags (aiming, shooting only when the HIVE cell is up, position correction, an Auto that uses them) | `docs/AUTO-HANDOVER.md` first, then `docs/NOTES.md` (what the tests showed), `PLAN.md` (dated decisions), section 8 below |
 | Drivetrain / Pedro | `subsystems/Drivetrain.java`, `pedro/Constants.java`, the Pedro section of `TeamCode/docs/top-teams-research.md` |
 | Roadmap, best practices | `TeamCode/docs/top-teams-research.md` (priority checklist, Pedro 3.0.1 pitfalls, Sloth) |
@@ -209,7 +216,7 @@ Our OpModes extend `CommandOpMode`:
 | Method | When | What goes in it |
 |---|---|---|
 | `initialize()` | once, at INIT | `withPanels`, `reset()`, `new Robot(...)`, button bindings |
-| `initialize_loop()` | in a loop during INIT | alliance selection, display. No driving or motors; servos may go to their start position (decided 2026-11-28) |
+| `initialize_loop()` | in a loop during INIT | alliance selection, display. No driving or intake; servos may go to their start position (decided 2026-11-28). The catapult arms at START, never during INIT (user, 2026-12-05; it armed during INIT from 2026-12-01). The OpMode still calls `robot.catapultInitLoop()` each INIT loop (clears the bulk cache, runs the catapult) so its state shows |
 | `preRun()` | once, at START | set the starting pose, schedule the Auto's sequence |
 | `run()` | in a loop after START | continuous inputs (sticks), then `super.run()`, then telemetry |
 
@@ -321,7 +328,7 @@ in `periodic()`.
 ## 8. Autonomous and the handover to TeleOp
 
 - Every OpMode picks the alliance during INIT with `util/AllianceChoice` (Square = blue, Circle = red; RED by default with an
-  "ALLIANCE NOT CHOSEN" warning, decided 2026-11-22). The match Auto is "A. Auto: far start"; `MainAuto` ("Old Auto
+  "ALLIANCE NOT CHOSEN" warning, decided 2026-11-22). The match Autos are "A. Auto: far start" and "A. Auto: audience start"; `MainAuto` ("Old Auto
   (placeholder)", group Test) is the first template. In `preRun()`, poses are created
   with `alliance.poses().of(x, y, degrees)` (blue-side coordinates) and the sequence is scheduled with
   `schedule(...)`.
@@ -333,7 +340,7 @@ in `periodic()`.
   Auto ran less than 3 minutes ago. `MatchState` (like every `static` field) is cleared when the app
   restarts and on every Sloth reload.
 - The poses in `MainAuto` are placeholders (`TODO`). An Auto must park before 30 s by the match clock (see
-  `FarStartAuto.PARK_START_BY_S` and `AUTO_END_S`), not by adding up time limits.
+  `AutoSteps.PARK_START_BY_S` and `AUTO_END_S`), not by adding up time limits.
 
 ### Using the Limelight (AprilTags) in an Auto or the TeleOp
 
@@ -348,7 +355,7 @@ lists what exists, what is verified, what is still a placeholder, and the traps.
 - `HiveAim` only computes a number: the OpMode (or a command) passes `aim.turnPower()` to
   `drivetrain.driveFieldCentric(...)`.
 - Never trust one tag alone (single tags are sometimes wrong); the code takes medians. Never shoot without having
-  seen the cell up: `NOT_SEEN` means "not up yet".
+  seen the cell up (except the audience start, user 2026-12-03): `NOT_SEEN` means "not up yet".
 - The camera mount (tilt, height, offsets) and all gains are placeholders until measured on the final robot.
 - Field frame for all tag code: Pedro, (0, 0) at the corner where the audience wall meets the red wall, +x toward
   the blue wall, +y away from the audience, heading 0 toward the blue wall.
@@ -357,16 +364,43 @@ lists what exists, what is verified, what is still a placeholder, and the traps.
   subsystem is enough for its periodic() to run; to keep one from running, call
   `CommandScheduler.getInstance().unregisterSubsystem(...)`. Calling periodic() by hand as well runs it twice.
 - **The tag fix never writes to the Pinpoint** (since 2026-11-22): `pedro/ShiftedLocalizer` wraps it and adds an x/y
-  shift in software (`Drivetrain.shiftPosition`). Writing a full pose every camera picture put back an old heading
+  shift in software (`Drivetrain.shiftPosition`). In A. TeleOp (2026-12-05, user) the tags nudge x and y and pull the heading by small steps, but never set or replace the heading in one go (`setHeadingSetAllowed(false)`: a misread HIVE once replaced a right heading by one 180 deg off; BACKLOG) (`Drivetrain.shiftHeading`, `TagLocalizer.PULL_HEADING`, piece 19, 2026-12-04; the Autos never pull). The Autos stop
+  saving the handover pose once STOP is requested and `MatchState` ignores impossible jumps: the last loop often read (0, 0, 0). Writing a full pose every camera picture put back an old heading
   (the far-start park ended 15 to 20 deg turned) and slowed the loop (20 to 39 ms). Use `setPose` only for a start
   pose. Loop now: about 8 ms standing, 14 ms driving with the camera on ("Loop Check").
 - The Limelight is asked 50 times a second (`Vision.POLL_RATE_HZ`), its frame rate.
 
 ## 8b. The far-start Auto and the Pinpoint test tools (2026-11-22)
 
-- "A. Auto: far start" (`opmodes/auto/FarStartAuto.java`): 8 in. ahead, `AimAndWaitForCell`, shoot (placeholder),
-  park in the LOADING ZONE. Writes a CSV log per run to `/sdcard/FIRST/biobuzz/` (pull it with
+- "A. Auto: far start" (`opmodes/auto/FarStartAuto.java`): the catapult arms at START, the robot drives to the
+  shoot spot, `AimAndWaitForCell`, then once the cell is seen up it fires the 3 balls for real (if not armed it tries
+  to arm for `ARM_WAIT_MS`, else it skips the shot), then parks in the LOADING ZONE. The start, the shoot spot and the park
+  come from `field/FieldPositions` (see below). Writes a CSV log per run to `/sdcard/FIRST/biobuzz/` (pull it with
   `adb pull /sdcard/FIRST/biobuzz`; the pulled folder is git-ignored). Tuned on the test robot only.
+- "A. Auto: audience start" (`opmodes/auto/AudienceStartAuto.java`, 2026-12-03, from the teammate's AutoPath; not tested on
+  the robot): the close start, red with its back on the audience wall (x = 56). Drives to the shoot spot, fires right
+  away (no HIVE check), then (piece 17, 2026-12-03, compiled, not tested on the robot) it starts with 2 balls in the
+  catapult and 2 in the intake: shot 1; arms and runs the intake `FEED_INTAKE_MS` (2000) to feed; shot 2; arms and curves
+  to the garden (red: corner of the red and audience walls) with the intake starting once the catapult is armed;
+  arrives facing the red wall (red), the FLOWER servo goes out to `GARDEN_POS`, stops `GARDEN_INTAKE_MS` (1000)
+  there; drives back turning a quarter turn (custom heading in `AudienceStartAuto`); stops the intake and stows the
+  servo; (piece 18, 2026-12-03, compiled, not tested on the robot) looks at its HIVE up to `CHECK_MS` (2000): near cell up and still
+  (red `RED_AUDIENCE`, blue `BLUE_FAR`) -> shot 3 there and the curve park; a cell of our HIVE MOVING for `TIP_CONFIRM_MS` (250), nothing
+  sure at `CHECK_MS`, or no camera -> crosses under the HIVE in a straight line to the far-side spot (heading forced through
+  180 deg), shot 3, straight park legs. Log column `check`. The intake never runs before the catapult is
+  armed and is stopped before every shot and before the park (also when the clock cuts the route). Log
+  `audiencestart-*.csv` (with intake, shot number and the tag fix columns).
+- **Both Autos now run the AprilTag position fix** (`USE_TAG_POSITION_FIX` = true in each Auto, switchable in Panels,
+  2026-12-03; the camera is mounted and measured and the fix works in A. TeleOp). The Auto sets the pose known at START
+  and starts/stops the Limelight; the fix only shifts x and y in software.
+  It shares the shot, the park legs, the match clock and their settings with the far start in `opmodes/auto/AutoSteps`.
+- **`field/FieldPositions.java` holds every position the robot drives to** (both starts, the two shoot spots, the park,
+  the curve's control point), written for blue, turned for red, `@Configurable` so Panels can change them. The shoot
+  spot is the same in both Autos and in A. TeleOp's go shoot. Names say the situation, never a colour (one entry
+  serves both colours, turned): "far-start side" (red far wall, blue audience wall) and "audience-start side" (red
+  audience wall, blue far wall); every comment gives both colours' values. Do not type a position anywhere else.
+- "A. TeleOp" also writes `teleop-*.csv` there (2026-12-01): one row per loop, in INIT and after START, with every
+  button held and newly pressed on both gamepads, the catapult, the shot safety, the pose and the battery.
 - "Odometry Check" (half turns, checks the Pinpoint pod offsets) and "Path Check" (straight and turning moves, and a
   replay of the Auto's moves) in `opmodes/test/`. Both showed the Pinpoint accurate to 0.2 in. and 0.1 deg.
 - "Loop Check" (`opmodes/test/LoopCheck.java`): drives back and forth and shows the time of each part of the loop,
@@ -379,7 +413,7 @@ lists what exists, what is verified, what is still a placeholder, and the traps.
 
 - Pedro is tuned (AutoTune, PR #6, 2026-10-24): `pedro/Constants.java` has no `TODO` left. A. TeleOp and the Old Auto
   start as long as every device `Robot` needs is in the active configuration (`frontLeft`, `frontRight`,
-  `backLeft`, `backRight`, `pinpoint`, `intake`, `limelight`). The two back distance sensors (`distanceLeft`,
+  `backLeft`, `backRight`, `pinpoint`, `intake`, `limelight`, `shooterLeft`, `shooterRight`, `restSwitchLeft`, `restSwitchRight`). The two back distance sensors (`distanceLeft`,
   `distanceRight`) are optional: without them A. TeleOp starts and the shot safety uses the position alone. To test one mechanism without the others, make
   a test OpMode that builds only the subsystems it needs (see `opmodes/test/`).
 - A `@Tuner` method in `Tuning.java` must be `static`, take no arguments and return exactly

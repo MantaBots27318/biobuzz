@@ -88,8 +88,9 @@ public class MainAuto extends CommandOpMode {
     @Override
     public void run() {
         super.run();
-        // Every loop, so the TeleOp gets the right pose even if the Auto is stopped early
-        MatchState.save(alliance, robot.drivetrain.pose());
+        // Every loop, so the TeleOp gets the right pose even if the Auto is stopped early; not once STOP is
+        // requested, as the last loop can read the hardware as zeros
+        if (!isStopRequested()) MatchState.save(alliance, robot.drivetrain.pose());
 
         loopTimer.tick();
         telemetry.addData("Alliance", alliance);

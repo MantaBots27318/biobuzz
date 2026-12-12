@@ -4,8 +4,8 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 
 /**
  * Which way the robot faces at the TeleOp start, told by the driver with the D-pad during INIT, from the driver's
- * view: Up = away from me, Left = my left, Down = toward me, Right = my right. Nothing pressed = unknown: the robot
- * drives robot-centric until the tags give the heading (decided 2026-11-28).
+ * view: Up = away from me, Left = my left, Down = toward me, Right = my right. Nothing pressed: the robot is taken as
+ * facing away from the driver (user, 2026-12-05; until then it drove robot-centric until the tags gave the heading).
  */
 public class StartHeadingChoice {
     private double offsetDeg = 0;
@@ -37,6 +37,6 @@ public class StartHeadingChoice {
 
     public String line() {
         return chosen ? String.format("Start heading: robot %s (chosen)   D-pad, from your view", name)
-                : "Start heading NOT CHOSEN: robot-centric until a tag is seen (D-pad: which way the robot faces, from your view)";
+                : "Start heading NOT CHOSEN: taken as facing AWAY from you (D-pad: which way the robot faces, from your view)";
     }
 }

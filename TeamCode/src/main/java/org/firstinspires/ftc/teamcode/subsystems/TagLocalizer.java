@@ -13,8 +13,9 @@ import java.util.List;
 import java.util.function.LongSupplier;
 
 /**
- * Nudges the Pinpoint's x and y toward what the AprilTags say. The heading is never changed, except once when it is
- * not known (TeleOp with no Auto and no D-pad choice): then several agreeing pictures set it. Each new picture
+ * Nudges the Pinpoint's x and y toward what the AprilTags say. The heading is set once when it is not known (TeleOp
+ * with no Auto and no D-pad choice: several agreeing pictures), checked once when a driver or the Auto gave it, and,
+ * in an OpMode that asks (setPullHeading), pulled toward the tags like x and y. Each new picture
  * is compared with the Pinpoint's pose from the moment it was taken (the camera's delay), and the difference
  * is added to the current pose with a gain. Needs Vision and Hives to be updated first.
  *
@@ -54,6 +55,15 @@ public class TagLocalizer extends SubsystemBase {
     // more than this (same agreeing pictures as above), once. The tags win: a wrong SHARE press made the wall safety
     // show a wrong "OK" (2026-11-30); without the camera the driver's heading simply stays (user)
     public static double DRIVER_HEADING_OVERRIDE_DEG = 20;
+    // Pull the heading toward the tags on every good picture, like x and y (user, 2026-12-04: the Auto handed over a
+    // heading a few degrees off, too little for the check above, and go shoot faced the wrong way). Only for an
+    // OpMode that asks (setPullHeading): the Autos were tested without it. Gain = the x/y gain times the scale
+    public static boolean PULL_HEADING = true;
+    public static double HEADING_GAIN_SCALE = 1.0;
+    // Bigger disagreements are a wrong reading or a lost heading: left to the check above
+    public static double HEADING_PULL_MAX_DEG = 20;
+    // While turning, the camera's delay makes the tags' heading less sure
+    public static double HEADING_PULL_MAX_TURN_DEG_PER_S = 30;
 
     // The TeleOp start spot, used when no Auto just ran: blue-side coordinates, turned for red like every pose
     public static boolean TELEOP_START_ENABLED = false;
@@ -74,6 +84,9 @@ public class TagLocalizer extends SubsystemBase {
     private boolean poseKnown = true;
     private boolean driverHeadingToCheck;
     private boolean headingKnown = true;
+    private boolean pullHeading;
+    private boolean headingSetAllowed = true;
+    private double lastHeadingPullDeg;
     private String status = "waiting for a picture";
     private int tagsUsed;
     private double measuredX, measuredY, lastErrorIn, lastGain, headingDisagreementDeg;
@@ -108,6 +121,15 @@ public class TagLocalizer extends SubsystemBase {
      * and replace it if they clearly disagree (DRIVER_HEADING_OVERRIDE_DEG).
      */
     public void setHeadingFromDriver() {
+        checkHeadingWithTags();
+    }
+
+    /**
+     * The heading is known (from a driver, or handed over by the Auto) but the tags check it once, with agreeing
+     * pictures, and replace the pose if they disagree by more than DRIVER_HEADING_OVERRIDE_DEG. The Auto's heading
+     * gets this check too (user, 2026-12-03: after an Auto, the TeleOp drove as if 180 deg were 0).
+     */
+    public void checkHeadingWithTags() {
         setHeadingKnown(true);
         driverHeadingToCheck = true;
     }
@@ -117,6 +139,20 @@ public class TagLocalizer extends SubsystemBase {
         headingKnown = known;
         headingTracker.reset();
         if (!known) setPoseKnown(false);
+    }
+
+    /**
+     * False: the tags never set or replace the heading in one go (no setting an unknown heading, no check of a driver's
+     * or the Auto's heading); only the small pull (setPullHeading) may turn it. A misread HIVE gave a 180 deg
+     * replacement (2026-12-05).
+     */
+    public void setHeadingSetAllowed(boolean allowed) {
+        headingSetAllowed = allowed;
+    }
+
+    /** True to let the tags pull the heading as well as x and y (see PULL_HEADING). */
+    public void setPullHeading(boolean pull) {
+        pullHeading = pull;
     }
 
     public boolean isHeadingKnown() {
@@ -214,9 +250,11 @@ public class TagLocalizer extends SubsystemBase {
         }
 
         if (!headingKnown) {
-            setHeadingFromTags(est);
+            if (headingSetAllowed) setHeadingFromTags(est);
+            else status = "heading unknown: the tags may not set it here";
             return;
         }
+        if (!headingSetAllowed) driverHeadingToCheck = false;
         if (driverHeadingToCheck && !checkDriverHeading(est, at[3])) return;
 
         double[] robot = LocalizerLogic.robotFromCamera(est.camX, est.camY, at[3], CAMERA_FORWARD_IN, CAMERA_LEFT_IN);
@@ -249,6 +287,7 @@ public class TagLocalizer extends SubsystemBase {
             gain = LocalizerLogic.gain(BASE_GAIN, est.used, TAGS_FOR_FULL_GAIN, est.distanceIn, NEAR_DISTANCE_IN,
                     MAX_DISTANCE_IN, speed, SLOW_SPEED_IN_PER_S, MAX_SPEED_IN_PER_S);
             status = String.format("corrected by %.1f in x %.2f using %d tag(s)", lastErrorIn, gain, est.used);
+            pullHeading(gain, turnRate);
         }
         lastGain = gain;
 
@@ -318,6 +357,26 @@ public class TagLocalizer extends SubsystemBase {
         status = String.format("heading set from tags (%.0f deg) using %d tag(s)", headingDeg, est.used);
     }
 
+    /**
+     * Moves the heading a fraction of the way toward the tags' heading (the disagreement measured at the picture's
+     * time, so the camera's delay does not count as an error). The stored headings move with it.
+     */
+    private void pullHeading(double gain, double turnRateDegPerS) {
+        lastHeadingPullDeg = 0;
+        if (!pullHeading || !PULL_HEADING) return;
+        if (Math.abs(headingDisagreementDeg) > HEADING_PULL_MAX_DEG) {
+            status += String.format("; heading %.1f deg off: too far to pull", headingDisagreementDeg);
+            return;
+        }
+        if (turnRateDegPerS > HEADING_PULL_MAX_TURN_DEG_PER_S) return;
+        double pullDeg = gain * HEADING_GAIN_SCALE * headingDisagreementDeg;
+        double pullRad = Math.toRadians(pullDeg);
+        drivetrain.shiftHeading(pullRad);
+        for (double[] entry : history) entry[3] += pullRad;
+        lastHeadingPullDeg = pullDeg;
+        status += String.format("; heading %.1f deg off, pulled %.2f", headingDisagreementDeg, pullDeg);
+    }
+
     /** The Pinpoint's pose at a time (milliseconds on the same clock), by a straight line between samples. */
     private double[] poseAt(double timeMs) {
         if (history.isEmpty()) return null;
@@ -373,7 +432,12 @@ public class TagLocalizer extends SubsystemBase {
         return snap.getCount();
     }
 
-    /** Camera heading from the tags minus the Pinpoint's heading (plus the camera's yaw): information only. */
+    /** How much the last picture turned the heading (degrees, 0 when it did not pull). */
+    public double getLastHeadingPullDeg() {
+        return lastHeadingPullDeg;
+    }
+
+    /** The robot's heading from the tags minus the Pinpoint's, at the last picture, before any pull. */
     public double getHeadingDisagreementDeg() {
         return headingDisagreementDeg;
     }

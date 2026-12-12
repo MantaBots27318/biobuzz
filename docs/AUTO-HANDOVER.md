@@ -35,9 +35,9 @@ only the subsystems it needs, so it runs with a partial configuration (the full 
    in `end()` (`MainTeleOp` already does). Without it no tag is read, so no aiming, no up detection, no correction.
 2. **Set the alliance on `robot.aim`** (`robot.aim.setAlliance(alliance)`), not only on the drivetrain: that is how
    it knows which HIVE is ours.
-3. **There is no launcher subsystem yet.** The robot has only `Intake`; `MainAuto`'s scoring step is a placeholder
-   (`intake.eject`). A shooting mechanism and its timing have to be built (the team's job, then ask the user how it
-   works) before the "shoot" step means anything.
+3. **The catapult exists (`subsystems/Shooting`).** "A. Auto: far start" really shoots (3 balls, one shot) once the
+   cell is seen up, and arms the catapult at INIT; see `FarStartAuto.shoot()`. `MainAuto`'s scoring step is still a
+   placeholder (`intake.eject`): copy the far-start shot step when it needs a real one.
 4. **`MainAuto`'s poses are old placeholders** (start (9, 111, -90) etc., blue side). Replace them with real BIOBUZZ
    start and park poses from the manual (`TeamCode/docs/manual/`), blue-side coordinates, `alliance.poses().of(...)`.
 5. **There is no step that turns by itself.** `HiveAim.turnPower()` only gives a number. Write a small command (for
@@ -88,6 +88,9 @@ only the subsystems it needs, so it runs with a partial configuration (the full 
 - Whether the correction should be ON during the Auto's path following (it is on by default). It is safe at the stops
   because the speed gate stops it during fast driving; check that a correction in the middle of a path does not make
   Pedro react badly. `TagLocalizer.ENABLED` turns it off.
+  Update 2026-12-03: both match Autos now run the fix (`USE_TAG_POSITION_FIX` = true in each, switchable in Panels;
+  the camera is mounted and measured and the fix works in A. TeleOp). Each Auto sets the pose known at START and
+  starts/stops the Limelight. Check the logs (`loc_*` columns) on the robot.
 - The camera must actually see the HIVE tags from the spot where the robot waits and shoots: choose that spot, and
   the camera mounting, with this in mind.
 
@@ -97,7 +100,9 @@ only the subsystems it needs, so it runs with a partial configuration (the full 
   one crashes at INIT. The test OpModes avoid this.
 - **Every Auto shoot spot keeps the robot's back edge at least 12 in. off any wall** (the catapult swings 6 in. behind
   the robot; the TeleOp refuses to shoot closer than 10 in., and the Autos have no safety check of their own).
-  "A. Auto: far start" uses `SHOOT_DISTANCE_IN` = 12 for this.
+  All shoot spots are in `field/FieldPositions` (distance of the robot's centre from the wall: 19.75 on the far-start
+  side, 36 on the audience-start side since 2026-12-03), shared by both Autos and go shoot.
+  "A. Auto: audience start" fires with no HIVE check (user, 2026-12-03).
 - Single tags give a wrong angle now and then (tags at the edge of the picture, glare): never trust one tag alone.
 - The practice rig once had the blue stickers on the wrong cells; the real layout is manual Figure 9-17
   (blue audience 38-41, blue far 42-45, red far 30-33, red audience 34-37).

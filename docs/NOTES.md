@@ -210,3 +210,7 @@
 - Servos may go to their start position during INIT (user); only driving and motors wait for START.
 - The robot config XML lives in the repo now (`res/xml/biobuzz_robot.xml`): a change needs a full install, then
   choosing "biobuzz_robot" on the Driver Hub. Keep it and the README "Wiring" table in step.
+- 2026-11-30: the combined build (pieces 11, 12, 13 and the two fixes: trusted pose, tags correct a wrong SHARE)
+  passed the whole combined test list on the robot ("it all works", user) and went to `master` with PR #11. Then
+  `master` was merged into the teammate's `shooting-test` (catapult subsystem, PID tuner): his config file was ours
+  plus the two rest switches (digital port 1 on each hub), his ShootingTest kept his values with PlayStation names.

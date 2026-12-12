@@ -29,4 +29,6 @@ public final class HardwareNames {
     public static final String FLOWER_INTAKE = "flowerIntake";
     public static final String SHOOTER_LEFT = "shooterLeft";
     public static final String SHOOTER_RIGHT = "shooterRight";
+    public static final String REST_SWITCH_LEFT = "restSwitchLeft";
+    public static final String REST_SWITCH_RIGHT = "restSwitchRight";
 }

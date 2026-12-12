@@ -1,10 +1,12 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.pedropathing.math.Pose;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 
 import org.firstinspires.ftc.teamcode.util.Alliance;
 import org.firstinspires.ftc.teamcode.vision.AimLogic;
+import org.firstinspires.ftc.teamcode.vision.TagMap;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +29,11 @@ public class HiveAim extends SubsystemBase {
     // If the launcher does not point exactly where the camera does
     public static double AIM_OFFSET_DEG = 0;
     public static long MAX_READING_AGE_MS = 250;
+    // With no tag in view, aim from the robot's pose at our HIVE's pivot instead (user, 2026-12-05). Same gains as
+    // the camera aim; this offset is if the pose aim ends a little off the camera aim
+    public static double POSE_AIM_OFFSET_DEG = 0;
+    // Off: with no tag, R1 leaves the turn to the right stick and go shoot stays still, as before
+    public static boolean POSE_AIM_ENABLED = true;
 
     private final Vision vision;
     private final Hives hives;
@@ -37,6 +44,7 @@ public class HiveAim extends SubsystemBase {
     private double turn;
     private String targetName = "none";
     private int tagCount;
+    private double poseErrorDeg;
 
     public HiveAim(Vision vision, Hives hives) {
         this.vision = vision;
@@ -91,6 +99,26 @@ public class HiveAim extends SubsystemBase {
     /** The turn to give the drivetrain (counter-clockwise positive); 0 with no target or when aimed. */
     public double turnPower() {
         return turn;
+    }
+
+    /**
+     * The turn to face our HIVE's pivot from the pose (counter-clockwise positive), for when no tag is in view. Only
+     * as good as the pose: use it only when the pose is trusted. The HIVE's cells are in line with the pivot as seen
+     * from the shoot spots, so it faces the same way as the camera aim there.
+     */
+    public double turnPowerFromPose(Pose pose) {
+        if (!POSE_AIM_ENABLED) return 0;
+        Pose hive = alliance.poses().of(TagMap.PIVOT_X_IN, TagMap.PIVOT_Y_IN, 0);
+        double wanted = Math.atan2(hive.y() - pose.y(), hive.x() - pose.x());
+        double d = pose.heading() - wanted;
+        // Positive when the HIVE is to the right, like the camera's error
+        poseErrorDeg = Math.toDegrees(Math.atan2(Math.sin(d), Math.cos(d))) - POSE_AIM_OFFSET_DEG;
+        return AimLogic.turnPower(poseErrorDeg, TURN_KP, MAX_TURN_POWER, MIN_TURN_POWER, TOLERANCE_DEG);
+    }
+
+    /** The error of the last turnPowerFromPose() call, positive when the HIVE is to the right. */
+    public double getPoseErrorDeg() {
+        return poseErrorDeg;
     }
 
     public boolean isAimed() {
