@@ -63,11 +63,10 @@ public class Robot {
     }
 
     /**
-     * Call once per loop during INIT only. The scheduler does not run in INIT, so nobody clears the bulk cache
-     * (the readings would freeze) and nobody calls the catapult's periodic(). After START the scheduler does both.
+     * Call once per loop during INIT only. The scheduler does not run in INIT, so nobody else clears the bulk cache
+     * (the readings would freeze).
      */
-    public void catapultInitLoop() {
+    public void initLoop() {
         bulkCache.clear();
-        shooting.periodic();
     }
 }

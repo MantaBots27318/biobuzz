@@ -102,13 +102,13 @@ teamcode/
 │   ├── auto/ParkOnlyAuto.java   "A. Auto: park only": far start, off the wall, park in the LOADING ZONE; no shot, no camera (2026-12-05)
 │   ├── auto/AutoSteps.java      what both match Autos share: the shot, park legs, match clock and their settings
 │   ├── auto/MainAuto.java       "Old Auto (placeholder)", group Test: the first template, placeholder poses
-│   └── test/                    ShootingPidTuner ("Shooting Bench": arm, shoot, stop the catapult), CatapultDirectionTest ("Catapult Motor Directions": one motor at a time), SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors), PinpointCheck (pod status, sockets, directions), Inspection (arms the catapult at INIT, nothing else)
+│   └── test/                    ShootingPidTuner ("Shooting Bench": shoot, stop the catapult), CatapultDirectionTest ("Catapult Motor Directions": one motor at a time), SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors), PinpointCheck (pod status, sockets, directions)
 ├── subsystems/                  1 class = 1 mechanism
 │   ├── Drivetrain.java          drivetrain (holds the Pedro Follower)
 │   ├── Intake.java              example mechanism, the template to copy
 │   ├── FlowerIntake.java        the FLOWER intake servo: stowed or FLOWER position (optional, stowed at INIT)
 │   ├── Vision.java              the Limelight: AprilTags in view
-│   ├── Shooting.java            the catapult: arm() drives down to the rest switches then motors off, shoot() when armed, no hold (required in Robot)
+│   ├── Shooting.java            the catapult: shoot() runs three motors for a set time, put back down by hand (required in Robot)
 │   ├── Hives.java               which CELL of each HIVE is up (from the tags)
 │   ├── HiveAim.java             how much to turn to face the up CELL (Limelight only)
 │   ├── TagLocalizer.java        nudges the Pinpoint x and y toward what the tags say
@@ -216,7 +216,7 @@ Our OpModes extend `CommandOpMode`:
 | Method | When | What goes in it |
 |---|---|---|
 | `initialize()` | once, at INIT | `withPanels`, `reset()`, `new Robot(...)`, button bindings |
-| `initialize_loop()` | in a loop during INIT | alliance selection, display. No driving or intake; servos may go to their start position (decided 2026-11-28). The catapult arms at START, never during INIT (user, 2026-12-05; it armed during INIT from 2026-12-01). The OpMode still calls `robot.catapultInitLoop()` each INIT loop (clears the bulk cache, runs the catapult) so its state shows |
+| `initialize_loop()` | in a loop during INIT | alliance selection, display. No driving or intake; servos may go to their start position (decided 2026-11-28). The OpMode calls `robot.initLoop()` each INIT loop (clears the bulk cache) |
 | `preRun()` | once, at START | set the starting pose, schedule the Auto's sequence |
 | `run()` | in a loop after START | continuous inputs (sticks), then `super.run()`, then telemetry |
 
@@ -371,6 +371,10 @@ lists what exists, what is verified, what is still a placeholder, and the traps.
 - The Limelight is asked 50 times a second (`Vision.POLL_RATE_HZ`), its frame rate.
 
 ## 8b. The far-start Auto and the Pinpoint test tools (2026-11-22)
+
+**2026-12-13: the catapult has no springs and no arming any more.** `shoot()` runs the three motors for
+`SHOOT_TIME_MS`, and someone puts it back down by hand. Ignore every mention of arming below. In an Auto only the
+first shot can work, since nobody can put the catapult back.
 
 - "A. Auto: far start" (`opmodes/auto/FarStartAuto.java`): the catapult arms at START, the robot drives to the
   shoot spot, `AimAndWaitForCell`, then once the cell is seen up it fires the 3 balls for real (if not armed it tries

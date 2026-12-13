@@ -41,17 +41,18 @@ import org.firstinspires.ftc.teamcode.util.TelemetryUtil;
 
 /**
  * "Audience start" (the close start, from the teammate's AutoPath): the robot starts with its back on the audience
- * wall (red x = 56) with 2 balls in the armed catapult and 2 in the intake. It drives to the shoot spot and fires
- * (no HIVE check, user 2026-12-03); arms, runs the intake FEED_INTAKE_MS to feed the 2 waiting balls and fires again;
- * arms and curves to the garden (the corner of the red and audience walls for red) with the intake running once the
- * catapult is armed, stops there GARDEN_INTAKE_MS, drives back to the shoot spot (intake still running), fires a
+ * wall (red x = 56) with 2 balls in the catapult and 2 in the intake. It drives to the shoot spot and fires
+ * (no HIVE check, user 2026-12-03); runs the intake FEED_INTAKE_MS to feed the 2 waiting balls and fires again;
+ * curves to the garden (the corner of the red and audience walls for red) with the intake running, stops there
+ * GARDEN_INTAKE_MS, drives back to the shoot spot (intake still running), fires a
  * third time, then curves into the LOADING ZONE. Piece 18: before shot 3 it looks at its HIVE up to CHECK_MS; if the
  * near cell is up it shoots there and curves to the park, otherwise it crosses under the HIVE to the far-side spot,
- * shoots there and parks with straight legs. The intake never runs before the catapult is armed, and is stopped
+ * shoots there and parks with straight legs. The intake is stopped
  * before every shot and before parking. The Limelight only feeds the tag position fix (no aiming).
  *
  * Positions come from field/FieldPositions. Written for blue and turned for red: the red start on the audience wall is
  * the blue start on the FAR wall, so the shoot spot is the one of the blue far half.
+ * The catapult is put back by hand (2026-12-13), so during the Auto only shot 1 can work.
  * Not tested on the robot.
  */
 @Configurable
@@ -60,10 +61,10 @@ public class AudienceStartAuto extends CommandOpMode {
     // 2026-12-03: camera mounted and measured, the fix works in A. TeleOp, user turned it on (shifts x and y in
     // software only, never the heading or the Pinpoint)
     public static boolean USE_TAG_POSITION_FIX = true;
-    /** The intake runs this long after arming, to feed the 2 waiting balls to the catapult (user, 2026-12-03). */
+    /** The intake runs this long after shot 1, to feed the 2 waiting balls to the catapult (user, 2026-12-03). */
     public static long FEED_INTAKE_MS = 1000;
-    /** Wait after shot 1 before arming for the feed (user, 2026-12-03). */
-    public static long WAIT_BEFORE_FEED_ARM_MS = 1000;
+    /** Wait after shot 1 before the feed (user, 2026-12-03). */
+    public static long WAIT_BEFORE_FEED_MS = 1000;
     /** Stop at the garden this long with the intake running (user, 2026-12-03). */
     public static long GARDEN_INTAKE_MS = 300;
     /**
@@ -124,7 +125,6 @@ public class AudienceStartAuto extends CommandOpMode {
         CommandScheduler.getInstance().setBulkReading(hardwareMap, LynxModule.BulkCachingMode.MANUAL);
         bulkCache = new BulkCache(hardwareMap);
         drivetrain = new Drivetrain(hardwareMap);
-        // The catapult arms at START (preRun), never during INIT (user, 2026-12-05)
         shooting = new Shooting(hardwareMap);
         intake = new Intake(hardwareMap, new BatteryVoltage(hardwareMap));
         // Servos go to their start position during INIT
@@ -144,11 +144,9 @@ public class AudienceStartAuto extends CommandOpMode {
     public void initialize_loop() {
         choice.update(gamepad1);
         alliance = choice.get();
-        // The scheduler does not run in INIT: clear the bulk cache and run the catapult by hand (only here)
+        // The scheduler does not run in INIT: clear the bulk cache
         bulkCache.clear();
-        shooting.periodic();
         telemetry.addLine(choice.line());
-        telemetry.addData("Catapult", steps.catapultLine());
         telemetry.update();
     }
 
@@ -167,15 +165,13 @@ public class AudienceStartAuto extends CommandOpMode {
         Pose garden = FieldPositions.garden(alliance);
         Pose gardenControl = FieldPositions.gardenControl(alliance);
 
-        // Arms at START, never during INIT (user, 2026-12-05)
-        if (!shooting.isArmed() && !shooting.isArming()) shooting.arm();
         drivetrain.setAlliance(alliance);
         drivetrain.setPose(start);
         // Position and heading are known at START, so the tags only shift x and y
         localizer.setPoseKnown(true);
         vision.start();
         log.open("audiencestart", "t_ms,alliance,step,x,y,heading_deg,speed_in_s,follower_busy,loop_ms,"
-                + "catapult_state,armed,switch_left,switch_right,catapult_power,shot_result,"
+                + "catapult_state,catapult_power,shot_result,"
                 + "intake,shot_number,loc_x,loc_y,loc_error_in,loc_status,check,blue_far,blue_aud,red_far,red_aud,near_info");
         runTime.reset();
         // The blue audience start is on the far wall, so its near cell is the far one
@@ -191,24 +187,22 @@ public class AudienceStartAuto extends CommandOpMode {
                 steps.follow(line(start, spot).linear(start, spot)),
                 // Fire right away: no HIVE check in this Auto
                 shot(1),
-                // Feed for shot 2: the intake only starts once the catapult is armed
-                steps.label("arming to feed"),
-                new DeferredCommand(() -> new WaitCommand(WAIT_BEFORE_FEED_ARM_MS), null),
-                new InstantCommand(shooting::arm),
-                intakeWhenArmed(),
+                // Feed for shot 2
+                steps.label("waiting to feed"),
+                new DeferredCommand(() -> new WaitCommand(WAIT_BEFORE_FEED_MS), null),
+                startIntake(),
                 steps.label("feeding"),
                 new WaitCommand(FEED_INTAKE_MS),
                 stopIntake(),
                 shot(2),
-                // To the garden: arm, and the intake starts as soon as the catapult is armed
+                // To the garden, with the intake running
                 steps.label("to the garden"),
-                new DeferredCommand(() -> new WaitCommand(WAIT_BEFORE_FEED_ARM_MS), null),
-                new InstantCommand(shooting::arm),
+                new DeferredCommand(() -> new WaitCommand(WAIT_BEFORE_FEED_MS), null),
                 new ParallelDeadlineGroup(
                         steps.follow(curve(spot, gardenControl, garden)
                                 .heading(turnThenHold(spot.heading(), turnToGarden, GARDEN_TURN_FRACTION)),
                                 GARDEN_DRIVE_TIMEOUT_MS),
-                        intakeWhenArmed(),
+                        startIntake(),
                         // Slow arrival: within GARDEN_SLOW_ZONE_IN of the garden point, a lower speed limit
                         new SequentialCommandGroup(
                                 new WaitUntilCommand(() -> {
@@ -220,8 +214,6 @@ public class AudienceStartAuto extends CommandOpMode {
                 new InstantCommand(steps::applyDriveSpeedLimit),
                 // At the garden the servo goes out a little to help the balls in; it comes back when the intake stops
                 new InstantCommand(flower::toGarden, flower),
-                // If the drive ended before the catapult was armed, the intake still waits for it
-                intakeWhenArmed(),
                 steps.label("at the garden"),
                 // new DeferredCommand(() -> new WaitCommand(GARDEN_INTAKE_MS), null),
                 new InstantCommand(flower::stow, flower),
@@ -377,22 +369,11 @@ public class AudienceStartAuto extends CommandOpMode {
         }, intake, flower);
     }
 
-    /**
-     * Waits until the catapult is armed (at most ARM_WAIT_MS), then starts the intake. If it never arms, the intake
-     * stays off. Starting it twice is harmless.
-     */
-    private Command intakeWhenArmed() {
-        return new SequentialCommandGroup(
-                new ParallelRaceGroup(
-                        new WaitUntilCommand(shooting::isArmed),
-                        new DeferredCommand(() -> new WaitCommand(AutoSteps.ARM_WAIT_MS), null)),
-                new ConditionalCommand(
-                        new InstantCommand(() -> {
-                            intake.collect();
-                            intakeOn = true;
-                        }, intake),
-                        new InstantCommand(),
-                        shooting::isArmed));
+    private Command startIntake() {
+        return new InstantCommand(() -> {
+            intake.collect();
+            intakeOn = true;
+        }, intake);
     }
 
     /**
@@ -421,7 +402,6 @@ public class AudienceStartAuto extends CommandOpMode {
         telemetry.addData("Step", steps.step);
         telemetry.addData("Pose", drivetrain.pose());
         telemetry.addData("Tags", localizer.getStatus());
-        telemetry.addData("Catapult", steps.catapultLine());
         if (!check.isEmpty()) telemetry.addData("HIVE check", check);
         telemetry.addData("Intake", intakeOn ? "collect" : "off");
         telemetry.addData("Log", log.getStatus());
@@ -446,8 +426,7 @@ public class AudienceStartAuto extends CommandOpMode {
                 String.format("%.1f", Math.toDegrees(pose.heading())),
                 String.format("%.1f", Math.hypot(drivetrain.follower.velocity().vx, drivetrain.follower.velocity().vy)),
                 drivetrain.follower.isBusy(), String.format("%.0f", loopTimer.ms()),
-                shooting.stateName(), shooting.isArmed(), shooting.leftSwitchPressed(),
-                shooting.rightSwitchPressed(), String.format("%.2f", shooting.power()), steps.shotResult,
+                shooting.stateName(), String.format("%.2f", shooting.power()), steps.shotResult,
                 intakeOn ? "collect" : "off", shotNumber, String.format("%.1f", localizer.getMeasuredX()),
                 String.format("%.1f", localizer.getMeasuredY()), String.format("%.1f", localizer.getLastErrorIn()),
                 localizer.getStatus(), check, hives.getState(Hives.Cluster.BLUE_FAR),

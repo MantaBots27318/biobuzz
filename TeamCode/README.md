@@ -39,7 +39,7 @@ update, then make a separate commit.
 
 1. **Auto** ("A. Auto: far start"): choose the alliance during init (Square = blue, Circle = red). Until a button is
    pressed the screen shows `ALLIANCE NOT CHOSEN: RED by default`. On every loop, the Auto saves its pose and
-   alliance (`MatchState`). The catapult arms at START (never during init); once our HIVE cell is seen up the Auto fires it (3 balls).
+   alliance (`MatchState`). Put the catapult down by hand before START; once our HIVE cell is seen up the Auto fires it (3 balls).
    Each path has a time limit (`PATH_TIMEOUT_MS`); at `PARK_START_BY_S` (26 s after
    START) at the latest the robot stops scoring and parks (at full speed if that late), and everything stops at
    `AUTO_END_S` (29.5 s).
@@ -72,14 +72,12 @@ We drive with PlayStation controllers, so buttons go by their PlayStation names:
 | 1 (driver) | Hold LEFT_BUMPER (L1) | Go shoot: drives to the shoot spot of the half of the field the robot is in (back edge 12 in. off the wall, in line with our HIVE, facing it), then turns to aim if a tag is in view; one short rumble when aimed. Letting go stops it and the sticks drive again. With the position not known yet (no Auto before, no tag seen), it does not drive: long rumble, it only aims |
 | 1 (driver) | Square / Circle during init | Choose the blue / red alliance |
 | 1 (driver) | D-pad during init (TeleOp with no Auto before it) | Which way the robot faces, from the driver's view: Up = away from me, Left = my left, Down = toward me, Right = my right. Nothing pressed: taken as facing away from you |
-| 2 (operator) | Hold Cross | Intake: collect (half power). Pressing it also arms the catapult: it drives down to its rest switches, then motors off |
+| 2 (operator) | Hold Cross | Intake: collect (half power) |
 | 2 (operator) | Hold Circle | Intake: eject |
-| 2 (operator) | Hold D-pad up | Intake: collect at full power; with L2 held too, at the normal power (switches at once). Does not arm the catapult |
-| 2 (operator) | Press D-pad down | Arm the catapult without the intake: it drives down to its rest switches, then motors off |
+| 2 (operator) | Hold D-pad up | Intake: collect at full power; with L2 held too, at the normal power (switches at once) |
 | 2 (operator) | Press D-pad left | Practice mat only: swap the red HIVE's two tag groups (30-33 and 34-37), for a mat where they are the other way round. Each press switches it; a warning line shows while it is on. Off at every start |
-| 2 (operator) | RIGHT_BUMPER (R1) | Shoot: fires the catapult only when it is armed (a rest switch pressed; it arms at START). Refused with a short rumble on gamepad 2 only and "CATAPULT NOT ARMED: press Cross" otherwise. After a shot the motors are off until Cross arms it again. Also refused (short rumble) if a back corner is or will be less than 10 in. from a wall; long rumble on gamepad 2 if the position is unknown. The driver's gamepad never rumbles for R1 |
+| 2 (operator) | RIGHT_BUMPER (R1) | Shoot: runs the three catapult motors for a set time. Put the catapult back down by hand before the next shot (nothing checks it). Refused (short rumble) if a back corner is or will be less than 10 in. from a wall; long rumble on gamepad 2 if the position is unknown. The driver's gamepad never rumbles for R1 |
 | 2 (operator) | Hold LEFT_BUMPER (L1) | Bypass: while held, R1 fires right away with no check at all (not armed, wall safety, position) |
-| 2 (operator) | Press Triangle | Disarm the catapult without shooting: motors off, it is no longer held down; the Catapult line says "NOT ARMED: press Cross" (Cross arms it again) |
 | 2 (operator) | Press Square | FLOWER intake servo: switch between stowed and the FLOWER position (stowed at INIT) |
 
 ## Rules

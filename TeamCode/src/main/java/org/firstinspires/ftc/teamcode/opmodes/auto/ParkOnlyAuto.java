@@ -26,7 +26,7 @@ import org.firstinspires.ftc.teamcode.util.TelemetryUtil;
  * "Park only" (user, 2026-12-05, competition morning): starts at the far start, drives to the far start's shoot spot
  * and parks in the LOADING ZONE, with no shot and no camera. The same legs as "A. Auto: far start", which have run on
  * the robot, without the HIVE wait and the shot. The camera stays off: parking does not need it, and a misread HIVE
- * could move the position. The catapult arms at START, as in the other Autos, so the TeleOp starts armed.
+ * could move the position.
  */
 @Autonomous(name = "A. Auto: park only", group = "Match", preselectTeleOp = "A. TeleOp")
 public class ParkOnlyAuto extends CommandOpMode {
@@ -50,7 +50,6 @@ public class ParkOnlyAuto extends CommandOpMode {
         drivetrain = new Drivetrain(hardwareMap);
         // Servos go to their start position during INIT
         new FlowerIntake(hardwareMap).stow();
-        // The catapult arms at START (preRun), never during INIT (user, 2026-12-05)
         shooting = new Shooting(hardwareMap);
         steps = new AutoSteps(drivetrain, shooting, runTime);
         steps.applyDriveSpeedLimit();
@@ -60,12 +59,10 @@ public class ParkOnlyAuto extends CommandOpMode {
     public void initialize_loop() {
         choice.update(gamepad1);
         alliance = choice.get();
-        // The scheduler does not run in INIT: clear the bulk cache and run the catapult by hand
+        // The scheduler does not run in INIT: clear the bulk cache
         bulkCache.clear();
-        shooting.periodic();
         telemetry.addLine(choice.line());
         telemetry.addData("Start", "far start: %s", FieldPositions.farStart(alliance));
-        telemetry.addData("Catapult", steps.catapultLine());
         telemetry.update();
     }
 
@@ -75,7 +72,6 @@ public class ParkOnlyAuto extends CommandOpMode {
         Pose spot = FieldPositions.shootSpotFarStartSide(alliance);
         Pose park = FieldPositions.park(alliance);
 
-        if (!shooting.isArmed() && !shooting.isArming()) shooting.arm();
         drivetrain.setAlliance(alliance);
         drivetrain.setPose(start);
         log.open("parkonly", "t_ms,alliance,step,x,y,heading_deg,follower_busy,loop_ms");
@@ -102,7 +98,6 @@ public class ParkOnlyAuto extends CommandOpMode {
         telemetry.addData("Alliance", alliance);
         telemetry.addData("Step", steps.step);
         telemetry.addData("Pose", drivetrain.pose());
-        telemetry.addData("Catapult", steps.catapultLine());
         telemetry.addData("Log", log.getStatus());
         telemetry.addData("Loop", "%.0f Hz", loopTimer.hz());
         telemetry.update();

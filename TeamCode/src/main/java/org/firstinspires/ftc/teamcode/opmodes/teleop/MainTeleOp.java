@@ -96,7 +96,7 @@ public class MainTeleOp extends CommandOpMode {
         logClock.reset();
         log.open("teleop", "time_ms,phase,loop_ms,g1_held,g2_held,pressed,"
                 + "g1_lx,g1_ly,g1_rx,g1_ry,g1_lt,g1_rt,g2_lx,g2_ly,g2_rx,g2_ry,g2_lt,g2_rt,"
-                + "catapult_state,armed,switch_left,switch_right,catapult_pos,catapult_power,shot_result,"
+                + "catapult_state,catapult_power,shot_result,"
                 + "safety_status,safety_gap_in,bypass_held,intake_cmd,flower,"
                 + "pose_x,pose_y,heading_deg,pose_trusted,drive_mode,go_shoot,limelight,battery_v,"
                 + "heading_off_deg,heading_pull_deg,loc_status");
@@ -120,15 +120,13 @@ public class MainTeleOp extends CommandOpMode {
         driver.getGamepadButton(GamepadKeys.Button.TRIANGLE)
                 .whenPressed(new InstantCommand(() -> fieldCentricWanted = !fieldCentricWanted));
 
-        // Operator: the intake runs while the button is held. Pressing it also arms the catapult (it drives down to
-        // the rest switches, then the motors go off); arm() ignores the press during the shot itself
+        // Operator: the intake runs while the button is held
         operator.getGamepadButton(GamepadKeys.Button.CROSS)
-                .whenHeld(new StartEndCommand(robot.intake::collect, robot.intake::stop, robot.intake))
-                .whenPressed(robot.shooting::arm);
+                .whenHeld(new StartEndCommand(robot.intake::collect, robot.intake::stop, robot.intake));
         operator.getGamepadButton(GamepadKeys.Button.CIRCLE)
                 .whenHeld(new StartEndCommand(robot.intake::eject, robot.intake::stop, robot.intake));
-        // Operator: D-pad up collects while held (it does not arm): full power, or the normal power while L2 is held,
-        // switching at once when L2 changes; D-pad down arms without the intake (user, 2026-12-05)
+        // Operator: D-pad up collects while held: full power, or the normal power while L2 is held, switching at once
+        // when L2 changes (user, 2026-12-05)
         operator.getGamepadButton(GamepadKeys.Button.DPAD_UP).whenHeld(new FunctionalCommand(
                 () -> { },
                 () -> {
@@ -138,7 +136,6 @@ public class MainTeleOp extends CommandOpMode {
                 interrupted -> robot.intake.stop(),
                 () -> false,
                 robot.intake));
-        operator.getGamepadButton(GamepadKeys.Button.DPAD_DOWN).whenPressed(robot.shooting::arm);
         // Operator: D-pad left swaps the red HIVE's two tag groups, for the practice mat where they are the other way
         // round (user, 2026-12-05). Off at every start; never press it on a real field
         operator.getGamepadButton(GamepadKeys.Button.DPAD_LEFT).whenPressed(
@@ -150,11 +147,8 @@ public class MainTeleOp extends CommandOpMode {
         // Servos go to their start position during INIT
         robot.flower.stow();
 
-        // Operator: shoot fires the catapult when it is armed; the wall safety decides, the bypass overrides it
+        // Operator: shoot fires the catapult; the wall safety decides, the bypass overrides it
         operator.getGamepadButton(SHOOT_BUTTON).whenPressed(this::shoot);
-        // Operator: disarm without shooting (motors off, the catapult is no longer held down; Cross arms it again)
-        operator.getGamepadButton(GamepadKeys.Button.TRIANGLE)
-                .whenPressed(new InstantCommand(robot.shooting::stop, robot.shooting));
 
         // Driver: while held, drive to the shoot spot of our half and aim. Letting go cancels it at once
         goShoot = new SequentialCommandGroup(
@@ -172,9 +166,8 @@ public class MainTeleOp extends CommandOpMode {
         choice.update(gamepad1);
         alliance = choice.get();
         telemetry.addLine(choice.line());
-        // The scheduler does not run in INIT: this clears the bulk cache and runs the catapult once
-        robot.catapultInitLoop();
-        telemetry.addData("Catapult", catapultLine());
+        // The scheduler does not run in INIT: this clears the bulk cache
+        robot.initLoop();
         telemetry.addData("Log", log.getStatus());
         writeLogRow("init");
         if (poseFromAuto) {
@@ -192,8 +185,6 @@ public class MainTeleOp extends CommandOpMode {
 
     @Override
     public void preRun() {
-        // Arms at START, never during INIT (user, 2026-12-05)
-        if (!robot.shooting.isArmed() && !robot.shooting.isArming()) robot.shooting.arm();
         robot.drivetrain.setAlliance(alliance);
         robot.aim.setAlliance(alliance);
         robot.vision.start();
@@ -263,7 +254,7 @@ public class MainTeleOp extends CommandOpMode {
                 : fieldCentricWanted ? "ROBOT-CENTRIC (field-centric waits for the heading: press SHARE facing away)"
                 : "ROBOT-CENTRIC (Triangle to switch)");
         telemetry.addData("Heading", headingSource.isEmpty() ? "UNKNOWN" : "from " + headingSource);
-        telemetry.addData("Catapult", catapultLine());
+        telemetry.addData("Catapult", robot.shooting.stateName());
         telemetry.addData("Loop", "%.0f Hz", loopTimer.hz());
         telemetry.addData("Battery", "%.1f V", robot.battery.volts());
         // The Pinpoint keeps counting between OpModes, so an unknown position would show the last run's numbers
@@ -311,29 +302,13 @@ public class MainTeleOp extends CommandOpMode {
         return operator.getGamepadButton(BYPASS_BUTTON).get();
     }
 
-    /** The catapult state for the Driver Hub. */
-    private String catapultLine() {
-        if (robot.shooting.isShooting()) return "shooting";
-        if (robot.shooting.isArming()) return "arming (driving down)";
-        if (robot.shooting.isArmed()) {
-            return robot.shooting.armedByTimeout() ? "ARMED (by timeout: switch not seen)" : "ARMED";
-        }
-        return "NOT ARMED: press Cross";
-    }
-
-    /** Fires the catapult. A refused shot rumbles the operator's gamepad (only the one who pressed R1) and says why on the Driver Hub. */
+    /** Fires the catapult. A refused shot rumbles the operator's gamepad (only the one who pressed R1). */
     private void shoot() {
         if (isBypassHeld()) {
-            // The bypass skips every check (armed, wall safety, position): it just fires
-            robot.shooting.forceShoot();
+            // The bypass skips the wall safety: it just fires
+            robot.shooting.shoot();
             showShot("SHOT (bypass)");
             shotResult = "SHOT (bypass)";
-        } else if (!robot.shooting.isArmed()) {
-            gamepad2.rumble(REFUSED_RUMBLE_MS);
-            String text = robot.shooting.isShooting() ? "CATAPULT SHOOTING"
-                    : robot.shooting.isArming() ? "CATAPULT ARMING" : "CATAPULT NOT ARMED: press Cross";
-            showShot(text);
-            shotResult = "refused: " + text;
         } else if (robot.shotSafety.isSafe()) {
             robot.shooting.shoot();
             showShot("SHOT");
@@ -394,8 +369,7 @@ public class MainTeleOp extends CommandOpMode {
                 r2(gamepad1.right_stick_y), r2(gamepad1.left_trigger), r2(gamepad1.right_trigger),
                 r2(gamepad2.left_stick_x), r2(gamepad2.left_stick_y), r2(gamepad2.right_stick_x),
                 r2(gamepad2.right_stick_y), r2(gamepad2.left_trigger), r2(gamepad2.right_trigger),
-                robot.shooting.stateName(), robot.shooting.isArmed(), robot.shooting.leftSwitchPressed(),
-                robot.shooting.rightSwitchPressed(), r2(robot.shooting.position()), r2(robot.shooting.power()),
+                robot.shooting.stateName(), r2(robot.shooting.power()),
                 shotResult, robot.shotSafety.status(), r2(robot.shotSafety.gapIn()), isBypassHeld(), intakeCmd,
                 robot.flower.status(),
                 poseOk ? r2(pose.x()) : "", poseOk ? r2(pose.y()) : "",

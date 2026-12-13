@@ -11,14 +11,10 @@ import org.firstinspires.ftc.teamcode.subsystems.Shooting;
 import org.firstinspires.ftc.teamcode.util.TelemetryUtil;
 
 /**
- * Bench for the catapult (Shooting): runs the subsystem on its own and shows its state, switches and
- * motor readings. Change POWER, SHOOT_TIME_MS and ARM_POWER live in Panels.
+ * Bench for the catapult (Shooting): runs the subsystem on its own. Change POWER and SHOOT_TIME_MS live in Panels.
  *
- * Gamepad 1 (PS5): Cross = arm (drives down to the rest switches, then motors off), Circle = shoot
- * (only when armed), Triangle = motors off (emergency stop), D-pad left / right = a shot with only the left / only
- * the right side, armed or not. Run "Catapult Motor Directions" first.
- *
- * Check the encoder sign first (push the catapult by hand towards the shot: position must go up).
+ * Gamepad 1 (PS5): Circle = shoot, Triangle = motors off, D-pad left / right = a shot with only the left / only the
+ * right side. Put the catapult back down by hand before each shot. Run "Catapult Motor Directions" first.
  */
 @TeleOp(name = "Shooting Bench", group = "Test")
 public class ShootingPidTuner extends CommandOpMode {
@@ -32,7 +28,6 @@ public class ShootingPidTuner extends CommandOpMode {
         CommandScheduler.getInstance().registerSubsystem(shooting);
 
         GamepadEx pad = new GamepadEx(gamepad1);
-        pad.getGamepadButton(GamepadKeys.Button.CROSS).whenPressed(new InstantCommand(shooting::arm, shooting));
         pad.getGamepadButton(GamepadKeys.Button.CIRCLE).whenPressed(new InstantCommand(shooting::shoot, shooting));
         pad.getGamepadButton(GamepadKeys.Button.TRIANGLE).whenPressed(new InstantCommand(shooting::stop, shooting));
         pad.getGamepadButton(GamepadKeys.Button.DPAD_LEFT)
@@ -46,16 +41,10 @@ public class ShootingPidTuner extends CommandOpMode {
         super.run();
 
         telemetry.addData("State", shooting.stateName());
-        telemetry.addData("Armed", shooting.isArmed());
-        telemetry.addData("Switches", shooting.switchesName());
-        telemetry.addData("Presses seen", "left %d, right %d", shooting.leftPressCount(), shooting.rightPressCount());
-        telemetry.addData("Loop", "%.0f Hz", shooting.loopHz());
-        telemetry.addData("Position (ticks)", "%.0f", shooting.position());
-        telemetry.addData("Velocity (ticks/s)", "%.0f", shooting.velocity());
         telemetry.addData("Power", "%.2f", shooting.power());
         telemetry.addLine();
-        telemetry.addLine("Cross: arm   Circle: shoot   Triangle: motors off");
-        telemetry.addLine("D-pad left: shot with the LEFT side only   D-pad right: RIGHT side only");
+        telemetry.addLine("Circle: shoot   Triangle: motors off   (put the catapult down by hand first)");
+        telemetry.addLine("D-pad left: LEFT side only   D-pad right: RIGHT side only");
         telemetry.update();
     }
 }

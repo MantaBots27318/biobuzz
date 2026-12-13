@@ -35,7 +35,7 @@ import org.firstinspires.ftc.teamcode.util.TelemetryUtil;
 
 /**
  * "Far start": the partner shoots first and tips our HIVE; we wait for the Limelight to see our cell up, shoot the
- * 3 balls from the catapult (armed at INIT), and park. (The FLOWER pickup and a second shot were taken out on
+ * 3 balls from the catapult (only the first shot: put down by hand before START), and park. (The FLOWER pickup and a second shot were taken out on
  * 2026-11-14; the routes are in docs/AUTO-PLANNING-NOTES.md.)
  *
  * The poses come from field/FieldPositions (blue side, turned for red: the same Auto serves both alliances). The blue
@@ -91,7 +91,6 @@ public class FarStartAuto extends CommandOpMode {
         // Servos go to their start position during INIT
         flower = new FlowerIntake(hardwareMap);
         flower.stow();
-        // The catapult arms at START (preRun), never during INIT (user, 2026-12-05)
         shooting = new Shooting(hardwareMap);
         steps = new AutoSteps(drivetrain, shooting, runTime);
         steps.applyDriveSpeedLimit();
@@ -109,11 +108,9 @@ public class FarStartAuto extends CommandOpMode {
     public void initialize_loop() {
         choice.update(gamepad1);
         alliance = choice.get();
-        // The scheduler does not run in INIT: clear the bulk cache and run the catapult by hand (only here)
+        // The scheduler does not run in INIT: clear the bulk cache
         bulkCache.clear();
-        shooting.periodic();
         telemetry.addLine(choice.line());
-        telemetry.addData("Catapult", steps.catapultLine());
         telemetry.update();
     }
 
@@ -127,8 +124,6 @@ public class FarStartAuto extends CommandOpMode {
         // Where our HIVE is (its pivot), for facing it from the Pinpoint while the cell is not up
         Pose hive = p.of(TagMap.PIVOT_X_IN, TagMap.PIVOT_Y_IN, 0);
 
-        // Arms at START, never during INIT (user, 2026-12-05)
-        if (!shooting.isArmed() && !shooting.isArming()) shooting.arm();
         drivetrain.setAlliance(alliance);
         aim.setAlliance(alliance);
         drivetrain.setPose(start);
@@ -137,7 +132,7 @@ public class FarStartAuto extends CommandOpMode {
         log.open("farstart", "t_ms,alliance,step,x,y,heading_deg,target,target_state,blue_far,blue_aud,red_far,red_aud,"
                 + "aim_target,aim_has_target,aim_error_deg,turn_power,tags_seen,tag_age_ms,hive_info,hive_rule,far_info,aud_info,"
                 + "loc_x,loc_y,loc_error_in,loc_gain,loc_status,heading_disagreement_deg,speed_in_s,follower_busy,loop_ms,"
-                + "catapult_state,armed,switch_left,switch_right,catapult_power,shot_result");
+                + "catapult_state,catapult_power,shot_result");
         runTime.reset();
 
         // The cell nearest to our start side is the one the partner's shot brings up: red starts far, blue audience
@@ -179,7 +174,6 @@ public class FarStartAuto extends CommandOpMode {
         telemetry.addData("Step", steps.step);
         telemetry.addData("Pose", drivetrain.pose());
         telemetry.addData("Tags", localizer.getStatus());
-        telemetry.addData("Catapult", steps.catapultLine());
         telemetry.addData("Aim", "%s, error %.1f deg%s", aim.getTargetName(), aim.getErrorDeg(),
                 aim.isAimed() ? " (aimed)" : "");
         telemetry.addData("Target cell", "%s: %s", target, hives.getState(target));
@@ -221,7 +215,6 @@ public class FarStartAuto extends CommandOpMode {
                 String.format("%.1f", localizer.getHeadingDisagreementDeg()),
                 String.format("%.1f", Math.hypot(drivetrain.follower.velocity().vx, drivetrain.follower.velocity().vy)),
                 drivetrain.follower.isBusy(), String.format("%.0f", loopTimer.ms()),
-                shooting.stateName(), shooting.isArmed(), shooting.leftSwitchPressed(),
-                shooting.rightSwitchPressed(), String.format("%.2f", shooting.power()), steps.shotResult);
+                shooting.stateName(), String.format("%.2f", shooting.power()), steps.shotResult);
     }
 }

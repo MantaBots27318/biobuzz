@@ -10,7 +10,6 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.seattlesolvers.solverslib.command.Command;
-import com.seattlesolvers.solverslib.command.ConditionalCommand;
 import com.seattlesolvers.solverslib.command.DeferredCommand;
 import com.seattlesolvers.solverslib.command.InstantCommand;
 import com.seattlesolvers.solverslib.command.ParallelRaceGroup;
@@ -54,11 +53,6 @@ public class AutoSteps {
     public static long PARK_CURVE_TIMEOUT_MS = 5500;
     /** After the shot, wait this long so the robot does not drive off while the balls leave. */
     public static long AFTER_SHOT_MS = 300;
-    /**
-     * If the catapult is not armed at the shot, wait this long for it to arm before giving up on the shot. Longer
-     * than Shooting.ARM_TIMEOUT_MS (1 s), so arming by timeout always lands before the wait ends.
-     */
-    public static long ARM_WAIT_MS = 1500;
     /** Rows written to the log per second at most (0.04 s apart = 25 per second). */
     public static long LOG_PERIOD_MS = 40;
 
@@ -163,33 +157,8 @@ public class AutoSteps {
         return new InstantCommand(() -> step = text);
     }
 
-    /** The catapult state for the Driver Hub. */
-    public String catapultLine() {
-        if (shooting.isShooting()) return "shooting";
-        if (shooting.isArming()) return "arming (driving down)";
-        if (shooting.isArmed()) return shooting.armedByTimeout() ? "ARMED (by timeout: switch not seen)" : "ARMED";
-        return "NOT ARMED";
-    }
-
-    /**
-     * The shot: fires if armed, otherwise tries to arm for ARM_WAIT_MS and fires only if that worked. Never forces a
-     * shot. Commands only, so the park clock can cut it at any time.
-     */
+    /** Fires the catapult, waits until the shot is over, then AFTER_SHOT_MS more. */
     public Command shoot() {
-        return new ConditionalCommand(
-                fire(),
-                new SequentialCommandGroup(
-                        label("arming before the shot"),
-                        new InstantCommand(shooting::arm),
-                        new ParallelRaceGroup(
-                                new WaitUntilCommand(shooting::isArmed),
-                                new DeferredCommand(() -> new WaitCommand(ARM_WAIT_MS), null)),
-                        new ConditionalCommand(fire(), skipShot(), shooting::isArmed)),
-                shooting::isArmed);
-    }
-
-    /** Fires the (armed) catapult, waits until the shot is over, then AFTER_SHOT_MS more. */
-    private Command fire() {
         return new SequentialCommandGroup(
                 label("SHOOT"),
                 new InstantCommand(() -> {
@@ -198,12 +167,5 @@ public class AutoSteps {
                 }),
                 new WaitUntilCommand(() -> !shooting.isShooting()),
                 new DeferredCommand(() -> new WaitCommand(AFTER_SHOT_MS), null));
-    }
-
-    private Command skipShot() {
-        return new InstantCommand(() -> {
-            step = "no shot: catapult not armed";
-            shotResult = "skipped: not armed";
-        });
     }
 }
