@@ -16,7 +16,7 @@ import org.firstinspires.ftc.teamcode.util.TelemetryUtil;
  *
  * Gamepad 1 (PS5): Cross = arm (drives down to the rest switches, then motors off), Circle = shoot
  * (only when armed), Triangle = motors off (emergency stop), D-pad left / right = a shot with only the left / only
- * the right motor, armed or not (to check each motor turns the catapult the right way).
+ * the right side, armed or not. Run "Catapult Motor Directions" first.
  *
  * Check the encoder sign first (push the catapult by hand towards the shot: position must go up).
  */
@@ -36,9 +36,9 @@ public class ShootingPidTuner extends CommandOpMode {
         pad.getGamepadButton(GamepadKeys.Button.CIRCLE).whenPressed(new InstantCommand(shooting::shoot, shooting));
         pad.getGamepadButton(GamepadKeys.Button.TRIANGLE).whenPressed(new InstantCommand(shooting::stop, shooting));
         pad.getGamepadButton(GamepadKeys.Button.DPAD_LEFT)
-                .whenPressed(new InstantCommand(() -> shooting.shootOneMotor(true), shooting));
+                .whenPressed(new InstantCommand(() -> shooting.shootOneSide(true), shooting));
         pad.getGamepadButton(GamepadKeys.Button.DPAD_RIGHT)
-                .whenPressed(new InstantCommand(() -> shooting.shootOneMotor(false), shooting));
+                .whenPressed(new InstantCommand(() -> shooting.shootOneSide(false), shooting));
     }
 
     @Override
@@ -55,7 +55,7 @@ public class ShootingPidTuner extends CommandOpMode {
         telemetry.addData("Power", "%.2f", shooting.power());
         telemetry.addLine();
         telemetry.addLine("Cross: arm   Circle: shoot   Triangle: motors off");
-        telemetry.addLine("D-pad left: shot with the LEFT motor only   D-pad right: RIGHT motor only");
+        telemetry.addLine("D-pad left: shot with the LEFT side only   D-pad right: RIGHT side only");
         telemetry.update();
     }
 }

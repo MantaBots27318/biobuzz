@@ -30,6 +30,7 @@
             <goBILDA5202SeriesMotor name="shooterRight" port="0" />
             <goBILDA5202SeriesMotor name="frontRight" port="1" />
             <goBILDA5202SeriesMotor name="backRight" port="2" />
+            <goBILDA5202SeriesMotor name="shooterLeft2" port="3" />
             <Servo name="flowerIntake" port="5" />
             <goBILDAPinpoint name="pinpoint" port="0" bus="1" />
             <DigitalDevice name="restSwitchRight" port="1"/>

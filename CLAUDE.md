@@ -102,7 +102,7 @@ teamcode/
 │   ├── auto/ParkOnlyAuto.java   "A. Auto: park only": far start, off the wall, park in the LOADING ZONE; no shot, no camera (2026-12-05)
 │   ├── auto/AutoSteps.java      what both match Autos share: the shot, park legs, match clock and their settings
 │   ├── auto/MainAuto.java       "Old Auto (placeholder)", group Test: the first template, placeholder poses
-│   └── test/                    ShootingPidTuner ("Shooting Bench": arm, shoot, stop the catapult), ShootingTest (catapult test), SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors), PinpointCheck (pod status, sockets, directions), Inspection (arms the catapult at INIT, nothing else)
+│   └── test/                    ShootingPidTuner ("Shooting Bench": arm, shoot, stop the catapult), CatapultDirectionTest ("Catapult Motor Directions": one motor at a time), SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors), PinpointCheck (pod status, sockets, directions), Inspection (arms the catapult at INIT, nothing else)
 ├── subsystems/                  1 class = 1 mechanism
 │   ├── Drivetrain.java          drivetrain (holds the Pedro Follower)
 │   ├── Intake.java              example mechanism, the template to copy
@@ -413,7 +413,7 @@ lists what exists, what is verified, what is still a placeholder, and the traps.
 
 - Pedro is tuned (AutoTune, PR #6, 2026-10-24): `pedro/Constants.java` has no `TODO` left. A. TeleOp and the Old Auto
   start as long as every device `Robot` needs is in the active configuration (`frontLeft`, `frontRight`,
-  `backLeft`, `backRight`, `pinpoint`, `intake`, `limelight`, `shooterLeft`, `shooterRight`, `restSwitchLeft`, `restSwitchRight`). The two back distance sensors (`distanceLeft`,
+  `backLeft`, `backRight`, `pinpoint`, `intake`, `limelight`, `shooterLeft`, `shooterLeft2`, `shooterRight`, `restSwitchLeft`, `restSwitchRight`). The two back distance sensors (`distanceLeft`,
   `distanceRight`) are optional: without them A. TeleOp starts and the shot safety uses the position alone. To test one mechanism without the others, make
   a test OpMode that builds only the subsystems it needs (see `opmodes/test/`).
 - A `@Tuner` method in `Tuning.java` must be `static`, take no arguments and return exactly

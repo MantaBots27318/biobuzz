@@ -5,35 +5,44 @@ import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
+import com.seattlesolvers.solverslib.hardware.motors.Motor;
 import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 
 import org.firstinspires.ftc.teamcode.robot.HardwareNames;
 
 /**
- * Catapult shooter: two motors driven together, with springs.
+ * Catapult shooter: three motors driven together, no springs (2026-12-13). One on the right, two on the left
+ * linked by a chain. The two chained motors MUST turn the chain the same way, or they fight each other: check with
+ * "Catapult Motor Directions" after any wiring or mechanical change.
  *
- * Positions are encoder ticks of the left motor, 0 = resting position (catapult down),
+ * Positions are encoder ticks of the first left motor, 0 = resting position (catapult down),
  * positive = towards the shot. Positive power must move the encoder in the positive direction.
  * Two switches at the bottom of the robot are pressed by the catapult at the right rest position:
  * when at least one of them is pressed, the catapult is armed (ready to shoot).
  *
- * Cycle: arm() (Cross) drives down at ARM_POWER until a switch is pressed, then the motors are off
- * -> shoot() (R1) pushes at POWER for SHOOT_TIME_MS, then the motors are off and the arm stays
- * wherever it ends up -> arm() again. There is no holding and no PID: with the motors off the
- * springs and the switches do the work (rework 2026-12-01, after the first robot test).
+ * Cycle: arm() (Cross) drives down at ARM_POWER until a switch is pressed, then keeps pushing down at
+ * ARM_HOLD_POWER (ARMED) -> shoot() (R1) pushes at POWER for SHOOT_TIME_MS, then the motors are off and the arm
+ * stays wherever it ends up -> arm() again. There is no PID. Without springs the motors alone make the shot.
  *
  * periodic() runs all of this, so the subsystem must be registered in Robot.
  */
 @Configurable
 public class Shooting extends SubsystemBase {
-    // Shot
-    public static double POWER = 1;
+    // Direction of each motor, so that positive power moves the catapult towards the shot
+    public static boolean LEFT_REVERSED = true;
+    public static boolean LEFT_2_REVERSED = true;
+    public static boolean RIGHT_REVERSED = false;
+
+    // Shot. Starting value for the new three-motor, no-spring catapult: raise it once the directions are checked
+    public static double POWER = 0.5;
     /** True when the encoder counts down while the catapult moves towards the shot. */
     public static boolean ENCODER_REVERSED = true;
     public static double SHOOT_TIME_MS = 180;
 
-    // Arming: drives down until a rest switch is pressed, then keeps pushing down at this power (ARMED)
-    public static double ARM_POWER = 0.85;
+    // Arming: drives down at ARM_POWER until a rest switch is pressed, then holds at ARM_HOLD_POWER (ARMED).
+    // No springs to push against, so both are low; a high hold power would stall and heat the motors
+    public static double ARM_POWER = 0.35;
+    public static double ARM_HOLD_POWER = 0.15;
     /**
      * If no rest switch clicks within this time, the catapult counts as ARMED anyway: it has had time to reach the
      * bottom (user, 2026-12-03). It keeps pushing down; the Driver Hub says the switch was not seen.
@@ -46,6 +55,7 @@ public class Shooting extends SubsystemBase {
     private enum State { OFF, ARMING, ARMED, SHOOTING }
 
     private final MotorEx leftMotor;
+    private final MotorEx leftMotor2;
     private final MotorEx rightMotor;
     private final DigitalChannel leftSwitch;
     private final DigitalChannel rightSwitch;
@@ -57,7 +67,7 @@ public class Shooting extends SubsystemBase {
     private double lastPosition = 0;
     private double velocity = 0; // ticks per second
     private double lastPower = 0;
-    // Which motors push during a shot: both, except for the Shooting Bench's one-motor test shots
+    // Which sides push during a shot: both, except for the Shooting Bench's one-side test shots
     private boolean shotLeftOn = true;
     private boolean shotRightOn = true;
     // Switches are read once per loop, at the start of periodic() (each read is a hub request).
@@ -68,6 +78,7 @@ public class Shooting extends SubsystemBase {
 
     public Shooting(HardwareMap hardwareMap) {
         leftMotor = new MotorEx(hardwareMap, HardwareNames.SHOOTER_LEFT);
+        leftMotor2 = new MotorEx(hardwareMap, HardwareNames.SHOOTER_LEFT_2);
         rightMotor = new MotorEx(hardwareMap, HardwareNames.SHOOTER_RIGHT);
         leftSwitch = hardwareMap.get(DigitalChannel.class, HardwareNames.REST_SWITCH_LEFT);
         rightSwitch = hardwareMap.get(DigitalChannel.class, HardwareNames.REST_SWITCH_RIGHT);
@@ -89,7 +100,7 @@ public class Shooting extends SubsystemBase {
             armedByTimeout = false;
             zeroHere();
             enter(State.ARMED);
-            setPower(-ARM_POWER);
+            setPower(-ARM_HOLD_POWER);
         } else {
             enter(State.ARMING);
         }
@@ -108,14 +119,34 @@ public class Shooting extends SubsystemBase {
     }
 
     /**
-     * Test only (Shooting Bench): one shot with only the left (true) or only the right (false) motor, at POWER for
-     * SHOOT_TIME_MS, whatever the state, to check each motor turns the catapult the right way. Ignored while shooting.
+     * Test only (Shooting Bench): one shot with only the left side (true, both chained motors) or only the right
+     * side (false), at POWER for SHOOT_TIME_MS, whatever the state. Ignored while shooting.
      */
-    public void shootOneMotor(boolean left) {
+    public void shootOneSide(boolean left) {
         if (state == State.SHOOTING) return;
         shotLeftOn = left;
         shotRightOn = !left;
         enter(State.SHOOTING);
+    }
+
+    /**
+     * Test only (Catapult Motor Directions): raw power to each motor, ignoring the _REVERSED settings. The others
+     * coast, so a chain partner can be turned by the one that is driven.
+     */
+    public void testRaw(double left, double left2, double right) {
+        state = State.OFF;
+        leftMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
+        leftMotor2.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
+        rightMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
+        leftMotor.set(left);
+        leftMotor2.set(left2);
+        rightMotor.set(right);
+    }
+
+    /** Test only: raw encoder ticks of the left, second left and right motor. */
+    public int[] rawTicks() {
+        return new int[] {leftMotor.getCurrentPosition(), leftMotor2.getCurrentPosition(),
+                rightMotor.getCurrentPosition()};
     }
 
     /** Motors off, also cancels arming. */
@@ -215,7 +246,7 @@ public class Shooting extends SubsystemBase {
                     armedByTimeout = !restSwitchPressed();
                     zeroHere();
                     enter(State.ARMED);
-                    setPower(-ARM_POWER);
+                    setPower(-ARM_HOLD_POWER);
                 } else {
                     setPower(-ARM_POWER);
                 }
@@ -258,16 +289,19 @@ public class Shooting extends SubsystemBase {
 
     private void setPower(double power) {
         lastPower = power;
-        // Same sign on both motors, as in ShootingTest: they face each other, so the direction
-        // of each one is set in the Driver Hub configuration
-        leftMotor.set(-power);
-        rightMotor.set(power);
+        drive(power, power);
     }
 
-    /** Like setPower(), but a motor left out of a one-motor test shot gets 0. */
+    /** Like setPower(), but a side left out of a one-side test shot gets 0. */
     private void setShotPower(double power) {
         lastPower = power;
-        leftMotor.set(shotLeftOn ? -power : 0);
-        rightMotor.set(shotRightOn ? power : 0);
+        drive(shotLeftOn ? power : 0, shotRightOn ? power : 0);
+    }
+
+    /** Positive = towards the shot, for every motor. */
+    private void drive(double left, double right) {
+        leftMotor.set(LEFT_REVERSED ? -left : left);
+        leftMotor2.set(LEFT_2_REVERSED ? -left : left);
+        rightMotor.set(RIGHT_REVERSED ? -right : right);
     }
 }

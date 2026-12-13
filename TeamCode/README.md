@@ -108,6 +108,7 @@ this table and `robot/HardwareNames.java` together.
 | `backLeft`     | Motor             | Expansion Hub    | 0    |
 | `frontLeft`    | Motor             | Expansion Hub    | 1    |
 | `shooterLeft`  | Motor             | Expansion Hub    | 2    |
+| `shooterLeft2` | Motor             | Control Hub      | 3    |
 | `intake`       | Motor             | Expansion Hub    | 3    |
 | `shooterRight` | Motor             | Control Hub      | 0    |
 | `frontRight`   | Motor             | Control Hub      | 1    |
