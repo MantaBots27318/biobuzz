@@ -461,6 +461,46 @@ On Windows: `.\gradlew.bat` instead of `./gradlew`.
 - Never commit `.vscode/settings.json`, `local.properties`, or `build/` folders.
 - Updating FIRST's SDK: `git fetch upstream`, then `git merge upstream/master`.
 
+### 11b. Keeping the repo healthy (decided 2026-12-16)
+
+GitHub enforces part of this: `master` is protected (a PR, one approving review and the `build` check
+are required; no force-push), and a branch is deleted automatically when its PR is merged.
+
+**The team's habits:**
+
+1. **Short-lived branches.** One branch = one piece of work, merged within about a week. A big piece is
+   split into several small PRs rather than one branch that lives for a month.
+2. **Start fresh.** Before new work: `git switch master && git pull`, then create the branch from there.
+   Never keep working on a branch whose PR is already merged: start a new one.
+3. **Stay close to `master`.** If `master` moves while a branch is open, merge it into the branch
+   (`git merge origin/master`) every few days, not once at the end.
+4. **Clear names.** `feat/...`, `fix/...`, `docs/...`, `test/...` plus a few words saying what it is
+   (`feat/catapult-three-motors`, not `new-catapult` or `testing`).
+5. **Small PRs that say what changed and what was tested on the robot** (template:
+   `.github/PULL_REQUEST_TEMPLATE.md`). "Compiles" and "tested on the robot" are two different claims.
+6. **Paused or abandoned work.** A branch set aside on purpose is written in `PLAN.md` ("Set aside", with the
+   branch name). A dead branch is not kept around: tag it `archive/<branch-name>`, push the tag, then delete
+   the branch. The work can still be found from the tag.
+7. **Other people's branches belong to them.** Never delete, rebase or push to a teammate's branch without
+   asking them.
+
+**What Claude does: recommend, never act alone.** At the start of a session and before committing, Claude
+checks `git status`, the current branch and how it compares with `origin/master` (`git fetch` first), and
+**says so in one or two plain lines** when one of these is true:
+
+- the current branch is `master` and there are changes to commit → suggest a new branch first;
+- the current branch's PR is merged, or its remote is gone → suggest switching to an up-to-date `master`;
+- local `master` is behind `origin/master` → suggest `git pull`;
+- the branch is more than ~7 days old, or more than ~20 commits behind `master` → suggest merging `master`
+  in, or splitting the work into a PR now;
+- the changes on the branch mix unrelated pieces → suggest separate branches or PRs;
+- the branch name does not follow the naming habit → mention it, once.
+
+Claude gives the recommendation and the command, then waits: it never deletes branches, rewrites
+history, or changes GitHub settings without the person saying yes. A "repo health" request means: list every
+local and remote branch, say which are fully merged (safe to delete), which hold unmerged work, and which
+belong to someone else, then ask before deleting anything.
+
 ---
 
 ## 12. Common mistakes to avoid
