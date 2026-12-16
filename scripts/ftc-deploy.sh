@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # ftc-deploy: send the team code to the robot over its Wi-Fi (Linux, NetworkManager).
-#  1. Remember the current Wi-Fi, connect to the robot's Wi-Fi (27318-...-RC or FTC-xxxx), adb connect.
+#  1. Remember the current Wi-Fi, connect to the robot's Wi-Fi (any network with the team number in its name, or FTC-xxxx),
+#     adb connect.
 #     If a Control Hub is already plugged in by USB, the Wi-Fi steps are skipped.
 #  2. If the hardware config (TeamCode/src/main/res) or TeamCode/build.gradle changed since the last full install
 #     made by this script: full install. Otherwise: ask (Enter = Sloth hot reload, f = full install).
 #  3. Stay on the robot Wi-Fi (for Panels) until Ctrl+C, then reconnect to the previous Wi-Fi.
-# Passwords tried: the team's standard robot password (asked on the first run, saved in .git/, never committed),
+# The team number and the team's standard robot password are asked on the first run and saved in .git/ (never
+# committed). Passwords tried: that one,
 # then the Control Hub default "password", then the script asks.
 
 ROBOT_DEFAULT_PASSWORD='password'
-# Our robot names (27318-B-RC...) and the Control Hub default name (FTC-xxxx)
-ROBOT_SSID_PATTERN='27318.*RC|^FTC-'
 ROBOT_ADB='192.168.43.1:5555'
 DEFAULT_REPO="$HOME/Projects/biobuzz"
 
@@ -20,6 +20,7 @@ cd "$repo" || { echo "Cannot find the repo at $repo"; exit 1; }
 git_dir=$(git rev-parse --absolute-git-dir)
 state_file="$git_dir/ftc-deploy-last-full-install"
 password_file="$git_dir/ftc-deploy-team-password"
+team_file="$git_dir/ftc-deploy-team-number"
 
 say() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 
@@ -62,12 +63,22 @@ usb_hub() { adb devices | awk 'NR>1 && $2=="device" && $1 !~ /:/ {print $1}' | h
 if [ -n "$(usb_hub)" ]; then
     say "Control Hub found over USB ($(usb_hub)): skipping Wi-Fi"
 else
-    if [ ! -f "$password_file" ]; then
+    if [ ! -f "$team_file" ]; then
         say "First run on this laptop"
+        read -rp "Team number, to find the robot Wi-Fi by name (Enter if none): " team_number
+        team_number=$(printf '%s' "$team_number" | tr -cd '0-9')
+        printf '%s' "$team_number" > "$team_file"
+        echo "Saved in $team_file (delete that file to be asked again)."
+    fi
+    if [ ! -f "$password_file" ]; then
         read -rsp "The team's standard robot Wi-Fi password (Enter if there is none): " team_pw; echo
         (umask 077; printf '%s' "$team_pw" > "$password_file")
         echo "Saved in $password_file (delete that file to be asked again)."
     fi
+    team_number=$(cat "$team_file")
+    # Any network with our team number in its name (27318-B-RC...), and the Control Hub default name (FTC-xxxx)
+    ROBOT_SSID_PATTERN='^FTC-'
+    [ -n "$team_number" ] && ROBOT_SSID_PATTERN="$team_number|$ROBOT_SSID_PATTERN"
     passwords=()
     team_pw=$(cat "$password_file")
     [ -n "$team_pw" ] && passwords+=("$team_pw")
@@ -88,7 +99,7 @@ else
         sleep 3
     done
     if [ ${#robots[@]} -eq 0 ]; then
-        echo "No robot Wi-Fi (27318...RC or FTC-...) found (is the robot on and done booting, ~1 min?). Every network in range:"
+        echo "No robot Wi-Fi (${team_number:+name with $team_number or }FTC-...) found (is the robot on and done booting, ~1 min?). Every network in range:"
         mapfile -t robots < <(nmcli -t -f SSID device wifi list 2>/dev/null | grep -v '^$' | sort -u)
         [ ${#robots[@]} -gt 0 ] || fail "No Wi-Fi networks in range at all"
         for i in "${!robots[@]}"; do echo "  $((i + 1))) ${robots[$i]}"; done

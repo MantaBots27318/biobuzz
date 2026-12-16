@@ -141,8 +141,8 @@ If you don't run a device yourself, the Sloth tasks connect adb to `192.168.43.1
 
 `scripts/ftc-deploy.sh` does the whole trip from a Linux laptop (it uses NetworkManager's `nmcli`):
 
-1. Joins the robot's Wi-Fi (`27318-...-RC` or `FTC-xxxx`; lists the robots if there are several, every network if there are none) and runs `adb connect 192.168.43.1:5555`. With a Control Hub plugged in by USB it skips the Wi-Fi.
-2. Passwords: the team's standard robot password (asked on the first run and saved in `.git/ftc-deploy-team-password`, so it is never committed), then the Control Hub default `password`, then it asks.
+1. Joins the robot's Wi-Fi (any network with the team number in its name, such as `27318-B-RC`, or `FTC-xxxx`; lists the robots if there are several, every network if there are none) and runs `adb connect 192.168.43.1:5555`. With a Control Hub plugged in by USB it skips the Wi-Fi.
+2. The first run asks for the team number and the team's standard robot password, and saves them in `.git/` so they are never committed. Passwords tried: that one, then the Control Hub default `password`, then it asks.
 3. Full install by itself if `TeamCode/src/main/res/` or `TeamCode/build.gradle` changed since its last full install from this laptop; otherwise it asks (Enter = Sloth, `f` = full install).
 4. Stays on the robot Wi-Fi so Panels keeps working; press `Ctrl+C` to go back to the previous Wi-Fi.
 
