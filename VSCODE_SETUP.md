@@ -137,6 +137,17 @@ If you don't run a device yourself, the Sloth tasks connect adb to `192.168.43.1
 
 `Ctrl+Alt+D` (`Control+Option+D` on macOS, `D` for deploySloth) is free in VS Code on macOS and Windows. Avoid `Cmd+Shift+D` (Run and Debug), `Cmd+Shift+S` (Save As) and `Cmd+Shift+Q` (macOS log out). The `"args"` value must match the task name in `.vscode/tasks.json` exactly. If an extension already uses the shortcut, the Keyboard Shortcuts editor shows it: search for the key there and pick another.
 
+### One-step deploy over Wi-Fi (Linux only)
+
+`scripts/ftc-deploy.sh` does the whole trip from a Linux laptop (it uses NetworkManager's `nmcli`):
+
+1. Joins the robot's Wi-Fi (`27318-...-RC` or `FTC-xxxx`; lists the robots if there are several, every network if there are none) and runs `adb connect 192.168.43.1:5555`. With a Control Hub plugged in by USB it skips the Wi-Fi.
+2. Passwords: the team's standard robot password (asked on the first run and saved in `.git/ftc-deploy-team-password`, so it is never committed), then the Control Hub default `password`, then it asks.
+3. Full install by itself if `TeamCode/src/main/res/` or `TeamCode/build.gradle` changed since its last full install from this laptop; otherwise it asks (Enter = Sloth, `f` = full install).
+4. Stays on the robot Wi-Fi so Panels keeps working; press `Ctrl+C` to go back to the previous Wi-Fi.
+
+To run it from a shortcut, add a task that runs `${workspaceFolder}/scripts/ftc-deploy.sh` to your own VS Code tasks (Command Palette, **Tasks: Open User Tasks**) and bind a key to it as above.
+
 ## Tasks
 
 | Task | What it does |
