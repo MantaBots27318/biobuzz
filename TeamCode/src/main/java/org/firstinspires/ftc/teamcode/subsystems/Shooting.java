@@ -27,7 +27,7 @@ public class Shooting extends SubsystemBase {
     public static boolean RIGHT_REVERSED = false;
 
     // Starting values for the three-motor, no-spring catapult: raise them once the directions are checked
-    public static double POWER = 0.5;
+    public static double POWER = 1;
     public static double SHOOT_TIME_MS = 180;
 
     private final MotorEx leftMotor;
