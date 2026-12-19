@@ -332,3 +332,20 @@ The user could not recreate it and a later check from the blue side was fully co
 - 2026-11-22 RESULT (logs farstart-1795376021398, loopcheck-1795376086871): with the three fixes and the camera ON during the park, the robot parked parallel and in the zone (user). The tag fix stayed off ("waiting for a picture"), the first leg stopped cleanly at 130.4 (no more overshoot), loop 7 to 19 ms with 5 tags in view. Real Loop Check numbers: 7.9 ms standing, 13.8 ms driving; Pedro + Pinpoint 5.6 / 11.9 ms, camera 0.1, HIVE check 0.9, screen 1.4; camera about 50 frames a second. So the slow loop and the 15 to 20 deg park both came from the tag fix writing to the Pinpoint every picture, not from the camera. Still to check: the tag fix itself (now a software shift) in "Localization Test".
 - 2026-11-22 (user): Localization Test re-run with the software shift: the fake bump and the heading both work. Camera stays ON during the park (`STOP_CAMERA_BEFORE_PARK = false`, user). Park speed raised 30 -> 50 in/s for game speed (user: "very cramped up"). Not tested yet.
 - 2026-11-22 (user): Limelight ask rate 100 -> 50 a second by default (`Vision.POLL_RATE_HZ`), matching the camera's ~50 pictures a second. Loop Check's D-pad up now cycles 50 / 100 / 30. Not tested yet.
+
+- **Shooting Bench lost its numbers when stopped (2026-12-19, user).** What: the 235 ms shot's speed readout was
+  lost when the OpMode was stopped by mistake. Why it matters: the testing over the next two weeks is done by
+  non-coders while the user travels. Cause: the readout was on screen only, no file. Fix planned in the handoff work.
+
+- **The catapult arm hits the Limelight holder bar (2026-12-19, user).** What: the arm goes past the door stop and
+  slams the bar that holds the Limelight. Why it matters: the camera's measured tilt, height and offsets (the AprilTag
+  aiming and position fix depend on them) may have moved. To do: check the camera mount after the catapult tests,
+  re-run "Tag Map Check" if in doubt. Cause: the door stop no longer stops the arm.
+
+- **First shot of a match measured from a wrong rest if the catapult is not fully down at INIT** (noted 2026-12-19).
+  **Mostly solved 2026-12-19:** the rest switches now zero the angle (also at INIT when the arm is on one). Left: an
+  arm not on a switch at INIT still starts from the lowest position seen.
+  What: "rest" is the lowest angle seen, so if the arm starts a bit up, the first shot's RELEASE_DEG is reached late
+  (about 15 deg in the Bench run that started not fully down). The settle at the end of each return fixes it from the
+  second shot on, and in the Bench before every shot. Idea: a short settle press at START in the match OpModes, or a
+  pre-match check line. Why: the first Auto shot counts most. Cause: no rest sensor on the catapult.

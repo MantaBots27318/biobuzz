@@ -39,7 +39,7 @@ update, then make a separate commit.
 
 1. **Auto** ("A. Auto: far start"): choose the alliance during init (Square = blue, Circle = red). Until a button is
    pressed the screen shows `ALLIANCE NOT CHOSEN: RED by default`. On every loop, the Auto saves its pose and
-   alliance (`MatchState`). Put the catapult down by hand before START; once our HIVE cell is seen up the Auto fires it (3 balls).
+   alliance (`MatchState`). Make sure the catapult is down before START; once our HIVE cell is seen up the Auto fires it (3 balls).
    Each path has a time limit (`PATH_TIMEOUT_MS`); at `PARK_START_BY_S` (26 s after
    START) at the latest the robot stops scoring and parks (at full speed if that late), and everything stops at
    `AUTO_END_S` (29.5 s).
@@ -76,8 +76,9 @@ We drive with PlayStation controllers, so buttons go by their PlayStation names:
 | 2 (operator) | Hold Circle | Intake: eject |
 | 2 (operator) | Hold D-pad up | Intake: collect at full power; with L2 held too, at the normal power (switches at once) |
 | 2 (operator) | Press D-pad left | Practice mat only: swap the red HIVE's two tag groups (30-33 and 34-37), for a mat where they are the other way round. Each press switches it; a warning line shows while it is on. Off at every start |
-| 2 (operator) | RIGHT_BUMPER (R1) | Shoot: runs the three catapult motors for a set time. Put the catapult back down by hand before the next shot (nothing checks it). Refused (short rumble) if a back corner is or will be less than 10 in. from a wall; long rumble on gamepad 2 if the position is unknown. The driver's gamepad never rumbles for R1 |
+| 2 (operator) | RIGHT_BUMPER (R1) | Shoot: full power to the release angle, a brake, then the motors drive the arm back down by themselves; R1 is ignored until it is down. Refused (short rumble) if a back corner is or will be less than 10 in. from a wall; long rumble on gamepad 2 if the position is unknown. The driver's gamepad never rumbles for R1 |
 | 2 (operator) | Hold LEFT_BUMPER (L1) | Bypass: while held, R1 fires right away with no check at all (not armed, wall safety, position) |
+| 2 (operator) | Press Triangle | Defense: raises the catapult to the door stop and holds it there; press again to bring it back down. R1 does nothing while it is up |
 | 2 (operator) | Press Square | FLOWER intake servo: switch between stowed and the FLOWER position (stowed at INIT) |
 
 ## Rules

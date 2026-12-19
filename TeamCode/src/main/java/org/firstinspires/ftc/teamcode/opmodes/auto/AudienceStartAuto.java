@@ -146,6 +146,8 @@ public class AudienceStartAuto extends CommandOpMode {
         alliance = choice.get();
         // The scheduler does not run in INIT: clear the bulk cache
         bulkCache.clear();
+        // The catapult homes on its rest switches and holds there (allowed in INIT, PLAN.md 2026-12-01)
+        shooting.initLoop();
         telemetry.addLine(choice.line());
         telemetry.update();
     }

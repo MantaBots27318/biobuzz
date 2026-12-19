@@ -662,7 +662,97 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
 - **The next competition is this week.** Priority: what makes the robot score and not break (camera numbers, the
   catapult, one build with pieces 11, 12 and 13, the Auto on the new robot). Order chosen today: camera numbers first.
 
+## The three-motor catapult (team change 2026-12-13, recorded 2026-12-19)
+
+- **What changed (teammate, branch `new-catapult`, 2026-12-13 to 12-16):** the catapult has **three motors and no
+  springs**. One on the right (`shooterRight`), two on the left chained together (`shooterLeft`, new `shooterLeft2`
+  on Control Hub port 3). **No more arming:** R1 (gamepad 2) runs all three at `POWER` for `SHOOT_TIME_MS`, then
+  the motors turn off. Cross no longer arms; D-pad down (arm) and Triangle (disarm) are gone. This replaces the
+  arming cycle of pieces 14 and 15 below.
+- **How it comes back down (user, 2026-12-19):** with no springs, **gravity, or a little help from the motors**,
+  brings it back down. Not by hand (the branch's docs said "by hand": wrong). Today the code only has gravity:
+  after the shot the motors are off; nothing pushes it down. Whether to add a small push down is an open question.
+  **Answered 2026-12-19 (user): the motors drive it all the way down** (see "The shot" below): gravity alone is not
+  enough, past about 130 deg it holds the arm on the far side, and friction sometimes stops it before rest.
+- **The shot (decided 2026-12-19, user, branch `feat/catapult-brake`):** full `POWER` until the arm reaches
+  `RELEASE_DEG` (115 motor deg from rest; the balls leave before the door stop, slow-motion videos), then a backward
+  push (`BRAKE_POWER` 1) until the arm almost stops, so it no longer slams the door stop (148) or the Limelight bar
+  (243). `MAX_PUSH_MS` (220) is the time backup. Tested without the benne: at power 1 the arm stops 62-71 deg short of
+  the bar (docs/NOTES.md).
+- **The return (decided 2026-12-19, user: "make sure it goes all the way back down, pretty fast, but not
+  slamming"):** after the brake the motors drive the arm down: fast high up (`RETURN_POWER` 0.5), slower near rest
+  (power = `RETURN_KP` x angle, never under `RETURN_MIN_POWER` 0.15 so friction cannot stop it), no push in the last
+  `SLOW_ZONE_DEG` (40) while it comes down faster than `SLOW_ZONE_MAX_RPM` (60), motors off at `READY_DEG` (3).
+  `RETURN_MAX_MS` (1500) backup. The shot counts as over only when the arm is down: R1 and the Auto's next shot wait
+  for it. Rest = the lowest angle seen, so every OpMode must start with the arm fully down.
+- **Defense (decided 2026-12-19, user):** gamepad 2 Triangle in A. TeleOp raises the catapult to `DEFENSE_DEG` (148,
+  the door stop) and holds it there (`HOLD_KP`, `HOLD_MAX_POWER`); pressing again drives it back down through the
+  return. No shot while it is up. Cross does the same in "Shooting Bench".
+- **Shooting Bench, no automatic return (user, 2026-12-19):** in the Bench the arm stays where the brake leaves it, to
+  see where it stops. Circle (and D-pad left / right) first drives it back down to rest, then shoots; if it does not
+  get down within `RETURN_MAX_MS`, the shot is cancelled. A. TeleOp and the Autos keep the automatic return.
+- **Door stop and a smooth return (decided 2026-12-19, user):** the arm may hit the door stop: "we don't want the
+  braking to ever impact the shot, and the door stop is there for a reason". RELEASE_DEG stays where the throw is
+  best; the brake softens what reaches the door stop (148 deg; a run that read 133 had started with the arm not fully
+  down, user 2026-12-19). The
+  return glides the arm to rest in `RETURN_TIME_MS` (600; user: 0.5 to 0.75 s, "not a frightening split second"),
+  slow at the start and the end, the motors keeping the arm on a moving target angle (`RETURN_KP` 0.03,
+  `RETURN_MAX_POWER` 0.6). Replaces the power-by-angle return and its push-up catch (jerky in the logs).
+  `HOLD_KP` raised to 0.02 (the hold sagged 18 deg).
+- **Settle at the end of every return (decided 2026-12-19, user):** after the glide the motors press the arm down
+  gently (`SETTLE_POWER` 0.1 for `SETTLE_MS` 200), so an arm not fully down (friction, or not put down before the
+  start, which makes every angle read low) settles and the real rest is found. In the Bench, Circle always goes
+  through it first, even when the arm reads down.
+- **Tuning priority (user, 2026-12-19): "all that matters is the ball leaving the benne with enough speed".** The
+  brake is not tuned for itself: `RELEASE_DEG` is raised until the throw stops improving (the balls have left), and
+  may be set a few deg past that point so the push never ends before they leave. The only limit is safety: the arm
+  must stay clear of the Limelight bar (the Bench warns within 20 deg).
+  **`RELEASE_DEG` set to 148, the door stop (user, 2026-12-19):** the balls leave before it. Known: the push really
+  ends 10-15 deg after the setting (one loop plus the commands' delay); if the arm cannot reach 148 on the new 0,
+  the push ends on `MAX_PUSH_MS` (220) with the arm against the door stop at full power. Watch "Arm went up to" and
+  "by MAX TIME" in the Bench report; re-measure the door stop from the new 0.
+- **Brake end by angle (decided 2026-12-19, user, after the homing Bench logs):** the brake ends once the arm is
+  `BRAKE_END_DROP_DEG` (2) below its highest angle of the shot: the gear slack freezes the readings (speed about 0)
+  while a real stop or bounce makes the angle drop. Replaces "ends on a slow speed reading". The Bench now uses bulk
+  reads (loop 11-17 ms without them, with the rest switches read every loop).
+- **Homing on the rest switches, replaces the next bullet (decided 2026-12-19, user):** the switches are only for
+  zeroing the encoders. The rubber at the bottom pushes the arm back up, so a switch reads open with the arm simply
+  lying down: to reach them the motors press down a little (`HOME_POWER` 0.2) until one clicks; that spot is saved as
+  0 and the motors hold the arm at 0 (`REST_KP` 0.03, at most `REST_MAX_POWER` 0.3). This homing runs at INIT (A.
+  TeleOp, both shooting Autos, the Bench) and after every shot (glide down, then homing). READY = homed and held at 0.
+  No click within `HOME_MAX_MS` (1500): it holds where it is and says so.
+- *(Replaced the same day by the bullet above)* **The rest switches back in use (decided 2026-12-19, user):** the two switches the arm presses at rest
+  (`restSwitchLeft`, `restSwitchRight`, still wired; unused since arming was removed). (A) While one is pressed,
+  that position is 0 deg: the encoders are zeroed in software, also at INIT if the arm is already on one. (B) The
+  return ends when a switch clicks (after the glide it pulls at `SETTLE_POWER` until one does), replacing the timed
+  0.2 s press; READY in the Bench = a switch pressed. The lowest position seen is only a backup until a switch has
+  been seen. Polarity: `SWITCH_PRESSED_WHEN_HIGH` false, as in the old arming code.
+- **Bench Circle: two presses, never both at once (user, 2026-12-19, replaces "Circle brings down then shoots"):**
+  Circle with the arm not down and settled since the start only brings it down; once the screen says READY, the next
+  Circle shoots. Same for D-pad left / right.
+- **Less bounce after the shot (decided 2026-12-19, user):** the brake ends as soon as the arm stops going up (after
+  `BRAKE_MIN_MS` 30), so it no longer pulls the arm off the door stop; in the Bench the hold presses the arm gently
+  on the door stop (`STOP_PRESS_DEG`). A pad of rubber or foam on the door stop would absorb the spring-back: the
+  builders' call.
+- **Never leave the arm off up high (2026-12-19, user, after the Bench logs in docs/NOTES.md):** past about 150 deg
+  gravity pulls it onto the Limelight bar. The brake lasts at least `BRAKE_MIN_MS` and ends on two slow readings in a
+  row (the gear slack fooled it); in the Bench the motors hold the arm where it stopped; the return pushes up near
+  rest if the arm comes down too fast; a shot waits until the arm is down and still. In the Bench, Circle alone
+  tests a shot (user check, 2026-12-19).
+- **Motor directions checked on the robot (user, 2026-12-19, "Catapult Motor Directions"):** left 1 (Square)
+  reversed, left 2 (Cross) reversed, right (Circle) normal. Same as the code (`LEFT_REVERSED` true,
+  `LEFT_2_REVERSED` true, `RIGHT_REVERSED` false): nothing to change.
+- **Tuning (piece 20):** in "Shooting Bench", `POWER` (1 now) and `SHOOT_TIME_MS` (180 now) in Panels; nothing
+  checks where the arm is, so too long a push drives the motors into the end stop. Copy the good values into
+  `Shooting.java` (Panels values are lost on the next deploy).
+- **Branch plan (user, 2026-12-19):** tune on `new-catapult`. When tuning is done, open the PR, merge it and close
+  the branch; later work starts on a new branch from an up-to-date `master`.
+- **Autos:** only the first shot can work if the catapult does not come back down by itself in time.
+
 ## Open questions
+
+- Catapult: after a shot, is gravity enough to bring it down, or should the motors give a small push down? (2026-12-19)
+  **Answered 2026-12-19: the motors drive it all the way down** (see "The three-motor catapult").
 
 - Shooting safety, TeleOp with no Auto before it (position unknown until a tag is seen): block shooting, or allow
   it with a warning? The user decides by 2026-11-29.
@@ -672,8 +762,8 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
 ## Set aside
 
 - **Piece 10, FLOWER pickup and a second shot in the far-start Auto, set aside 2026-12-03.** Why: the user, "we don't
-  do flower, just park". The unfinished work stays on branch `feat/auto1-flower` (old robot numbers, 25 commits
-  behind) in case it comes back.
+  do flower, just park". The unfinished work stays on branch `feat/auto1-flower` (old robot numbers, 37 commits
+  behind `master` on 2026-12-19; old arming catapult) in case it comes back. Confirmed set aside 2026-12-19 (user).
 - **Protecting against a wrong SHARE press (refuse it when the tags disagree, or re-check after it), set aside
   2026-11-30.** Why: the user chose to train the drivers instead (press SHARE only when the robot faces away from
   them; robot-centric with Triangle means they rarely need it). May come back if it happens in a match.

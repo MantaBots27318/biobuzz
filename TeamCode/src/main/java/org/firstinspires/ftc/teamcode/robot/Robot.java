@@ -68,5 +68,7 @@ public class Robot {
      */
     public void initLoop() {
         bulkCache.clear();
+        // The catapult homes on its rest switches and holds there during INIT (allowed, PLAN.md 2026-12-01)
+        shooting.initLoop();
     }
 }

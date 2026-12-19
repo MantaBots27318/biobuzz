@@ -144,6 +144,11 @@ public class MainTeleOp extends CommandOpMode {
         operator.getGamepadButton(GamepadKeys.Button.SQUARE)
                 .whenPressed(new InstantCommand(robot.flower::cycle, robot.flower));
 
+        // Operator: defense (user, 2026-12-19): each press raises the catapult to the door stop and holds it there, or
+        // drives it back down. No shot while it is up
+        operator.getGamepadButton(GamepadKeys.Button.TRIANGLE)
+                .whenPressed(new InstantCommand(robot.shooting::toggleDefense, robot.shooting));
+
         // Servos go to their start position during INIT
         robot.flower.stow();
 

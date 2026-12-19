@@ -108,7 +108,7 @@ teamcode/
 │   ├── Intake.java              example mechanism, the template to copy
 │   ├── FlowerIntake.java        the FLOWER intake servo: stowed or FLOWER position (optional, stowed at INIT)
 │   ├── Vision.java              the Limelight: AprilTags in view
-│   ├── Shooting.java            the catapult: shoot() runs three motors for a set time, put back down by hand (required in Robot)
+│   ├── Shooting.java            the catapult: shoot() pushes to RELEASE_DEG, brakes, then the motors glide it down and press it onto the rest switches (the click = 0) and hold it at 0; it homes the same way at INIT (`initLoop()`); toggleDefense() holds it at the door stop (required in Robot)
 │   ├── Hives.java               which CELL of each HIVE is up (from the tags)
 │   ├── HiveAim.java             how much to turn to face the up CELL (Limelight only)
 │   ├── TagLocalizer.java        nudges the Pinpoint x and y toward what the tags say
@@ -372,9 +372,11 @@ lists what exists, what is verified, what is still a placeholder, and the traps.
 
 ## 8b. The far-start Auto and the Pinpoint test tools (2026-11-22)
 
-**2026-12-13: the catapult has no springs and no arming any more.** `shoot()` runs the three motors for
-`SHOOT_TIME_MS`, and someone puts it back down by hand. Ignore every mention of arming below. In an Auto only the
-first shot can work, since nobody can put the catapult back.
+**2026-12-13: the catapult has no springs and no arming any more.** `shoot()` pushes with the three motors to
+`RELEASE_DEG`, brakes, then drives the arm back down to rest with the motors (2026-12-19, see "The three-motor
+catapult" in `PLAN.md`); `isShooting()` stays true until it is down. Gamepad 2 Triangle = defense (held at the door
+stop). Every OpMode must start with the arm fully down (rest = lowest angle seen). Ignore every mention of arming
+below.
 
 - "A. Auto: far start" (`opmodes/auto/FarStartAuto.java`): the catapult arms at START, the robot drives to the
   shoot spot, `AimAndWaitForCell`, then once the cell is seen up it fires the 3 balls for real (if not armed it tries
