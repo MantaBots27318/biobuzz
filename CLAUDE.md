@@ -483,6 +483,12 @@ are required; no force-push), and a branch is deleted automatically when its PR 
    the branch. The work can still be found from the tag.
 7. **Other people's branches belong to them.** Never delete, rebase or push to a teammate's branch without
    asking them.
+8. **A rename or clean-up gets its own commit.** Renaming a method (for example `catapultInit` to `init`),
+   moving code or reformatting changes many files but no behaviour: commit it alone, with a message that
+   says so (`Rename catapultInit to init, no behaviour change`), then commit the real change separately.
+   The reviewer skims the rename and reads the feature commit closely (GitHub's "Commits" tab shows one
+   commit at a time). Each commit must still build on its own: use the editor's rename tool so every use
+   changes at once. A very large rename goes in its own small PR, merged first.
 
 **What Claude does: recommend, never act alone.** At the start of a session and before committing, Claude
 checks `git status`, the current branch and how it compares with `origin/master` (`git fetch` first), and
@@ -494,6 +500,7 @@ checks `git status`, the current branch and how it compares with `origin/master`
 - the branch is more than ~7 days old, or more than ~20 commits behind `master` → suggest merging `master`
   in, or splitting the work into a PR now;
 - the changes on the branch mix unrelated pieces → suggest separate branches or PRs;
+- the changes to commit mix a rename or clean-up with a real change → suggest two commits, the rename first;
 - the branch name does not follow the naming habit → mention it, once.
 
 Claude gives the recommendation and the command, then waits: it never deletes branches, rewrites
