@@ -749,6 +749,18 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
   the branch; later work starts on a new branch from an up-to-date `master`.
 - **Autos:** only the first shot can work if the catapult does not come back down by itself in time.
 
+## The shot table (piece 21, decided 2026-12-19, user, on the way to the airport)
+
+- **What:** for each distance to our HIVE's centre, the catapult release angle that scores from there. A. TeleOp's R1
+  uses it when it has rows and the position is trusted (else `RELEASE_DEG`); `MainTeleOp.USE_SHOT_TABLE` turns it off.
+- **Distance from the robot's position** (Pinpoint corrected by the tags); the tuner also shows the tags-only
+  distance as a cross-check (user: "we can even double check with the limelight").
+- **One setting per row: the release angle** (user: "the only parameter is the angle at which we stop"). `POWER`
+  stays 1; the battery voltage is saved with each row as a note.
+- **Saved in a file on the robot** (`/sdcard/FIRST/biobuzz/shottable.csv`, previous version kept), filled in by the
+  tuners with "Shot Table Tuner" while the user is away.
+- The Autos keep `RELEASE_DEG` for now (fixed shoot spots).
+
 ## Open questions
 
 - Catapult: after a shot, is gravity enough to bring it down, or should the motors give a small push down? (2026-12-19)

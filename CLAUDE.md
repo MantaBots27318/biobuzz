@@ -102,7 +102,7 @@ teamcode/
 │   ├── auto/ParkOnlyAuto.java   "A. Auto: park only": far start, off the wall, park in the LOADING ZONE; no shot, no camera (2026-12-05)
 │   ├── auto/AutoSteps.java      what both match Autos share: the shot, park legs, match clock and their settings
 │   ├── auto/MainAuto.java       "Old Auto (placeholder)", group Test: the first template, placeholder poses
-│   └── test/                    ShootingPidTuner ("Shooting Bench": shoot, stop the catapult), CatapultDirectionTest ("Catapult Motor Directions": one motor at a time), SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors), PinpointCheck (pod status, sockets, directions)
+│   └── test/                    ShotTableTuner ("Shot Table Tuner": A. TeleOp + gamepad 2 D-pad right saves this distance with RELEASE_DEG, D-pad down deletes), ShootingPidTuner ("Shooting Bench": shoot, stop the catapult), CatapultDirectionTest ("Catapult Motor Directions": one motor at a time), SystemCheck (pre-match check), SlothTest, VisionTest, TagMapCheck, HiveStateTest, AimTest, LocalizationTest, DistanceSensorTest (the two back distance sensors), PinpointCheck (pod status, sockets, directions)
 ├── subsystems/                  1 class = 1 mechanism
 │   ├── Drivetrain.java          drivetrain (holds the Pedro Follower)
 │   ├── Intake.java              example mechanism, the template to copy
@@ -138,7 +138,8 @@ teamcode/
     ├── MatchState.java          alliance and pose handed from the Auto to the TeleOp
     ├── StartHeadingChoice.java  TeleOp with no Auto: which way the robot faces, from the D-pad at INIT
     ├── TelemetryUtil.java       withPanels(): telemetry to the Driver Hub + Panels
-    └── LoopTimer.java           measures the loop rate
+    ├── LoopTimer.java           measures the loop rate
+    └── ShotTable.java           distance to our HIVE -> catapult release angle, saved in /sdcard/FIRST/biobuzz/shottable.csv (piece 21); A. TeleOp's R1 uses it
 ```
 
 ### Files to read for each task

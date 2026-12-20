@@ -349,3 +349,26 @@ The user could not recreate it and a later check from the blue side was fully co
   (about 15 deg in the Bench run that started not fully down). The settle at the end of each return fixes it from the
   second shot on, and in the Bench before every shot. Idea: a short settle press at START in the match OpModes, or a
   pre-match check line. Why: the first Auto shot counts most. Cause: no rest sensor on the catapult.
+
+- **Shot table: distance to our HIVE -> shot settings** (idea, user, 2026-12-19). **Being built as piece 21 (2026-12-19).** What: a table of distances (or
+  positions) with the settings that score from there (`POWER`, `RELEASE_DEG`, or a target release speed), the code
+  picking or blending the right row from the robot's position (Pinpoint + tags) or the Limelight's distance to the
+  HIVE tags. Why: keep the shot tuned wherever the robot shoots from. Notes: the exit angle is fixed by the benne and
+  its belt, so only the speed can change; `RELEASE_DEG` is capped by the door stop, so short shots would lower
+  `POWER` or `RELEASE_DEG`; the battery changes the speed too (12.4 V about 220 rpm, 12.9 V about 240 at release), so a
+  target release speed may hold better than a fixed power. Needs the single-spot shot tuned first.
+
+- **Shape the ball's path with the release angle** (question, user, 2026-12-19). **Corrected the same day (user, with the
+  benne's CAD):** the benne is a half-cylinder trough hung on its own hex shaft, kept level by the left-side belt, so
+  the balls are NOT held until the arm slows: they leave by themselves when their speed carries them up the curved
+  wall and over the lip. The release point is set by the arm's speed; the brake only matters if it starts before
+  that point (the balls are then thrown over the front lip by the slowing down, a less clean exit). So short shots
+  made by lowering `RELEASE_DEG` may scatter; `POWER` per row would keep the natural release. To check in tuning.
+  Also: with the belt on the left end only, the right end of the printed benne may twist under the load: a possible
+  cause of one side throwing higher. What: braking before the balls
+  would leave on their own makes them leave earlier on the arm's swing, so they fly out in a different direction
+  AND slower: one setting moves both together along one fixed curve. To set height and speed separately, a second
+  setting is needed (`POWER` per row, or a powered tilt for the benne). Limits: the motor brake is softer than a hard
+  stop, and the release point already varies by up to about 10 deg (loop timing, gear slack), which would spread the
+  shots; ending the push a little early from the arm's speed (aim for the exact angle) would tighten it. Test:
+  slow-motion videos at 3 release angles (e.g. 110, 130, 148) to see the exit direction change.

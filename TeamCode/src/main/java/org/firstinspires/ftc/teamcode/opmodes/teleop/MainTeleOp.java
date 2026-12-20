@@ -22,12 +22,14 @@ import com.seattlesolvers.solverslib.pedroCommand.FollowPathCommand;
 import org.firstinspires.ftc.teamcode.field.FieldPositions;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.subsystems.HiveAim;
+import org.firstinspires.ftc.teamcode.subsystems.Shooting;
 import org.firstinspires.ftc.teamcode.subsystems.ShotSafety;
 import org.firstinspires.ftc.teamcode.util.Alliance;
 import org.firstinspires.ftc.teamcode.util.AllianceChoice;
 import org.firstinspires.ftc.teamcode.util.CsvLog;
 import org.firstinspires.ftc.teamcode.util.LoopTimer;
 import org.firstinspires.ftc.teamcode.util.MatchState;
+import org.firstinspires.ftc.teamcode.util.ShotTable;
 import org.firstinspires.ftc.teamcode.util.StartHeadingChoice;
 import org.firstinspires.ftc.teamcode.util.TelemetryUtil;
 import org.firstinspires.ftc.teamcode.vision.WallSafetyLogic;
@@ -53,9 +55,14 @@ public class MainTeleOp extends CommandOpMode {
     // path still starts at full power, which jolted the robot on every press at the spot (user, 2026-11-30)
     public static double GO_SHOOT_SKIP_IN = 2;
     public static double GO_SHOOT_SKIP_DEG = 5;
+    // R1 takes the catapult release angle from the shot table (piece 21) when it has rows and the position is
+    // trusted; false = always Shooting.RELEASE_DEG
+    public static boolean USE_SHOT_TABLE = true;
 
-    private Robot robot;
-    private GamepadEx operator;
+    // Protected: "Shot Table Tuner" is this TeleOp with a few more buttons
+    protected Robot robot;
+    protected GamepadEx operator;
+    protected final ShotTable shotTable = new ShotTable();
     private Command goShoot;
     private boolean goShootReadyShown;
     private boolean goShootBlocked;
@@ -65,7 +72,7 @@ public class MainTeleOp extends CommandOpMode {
     private String shotText = "";
     private final AllianceChoice choice = new AllianceChoice();
     private final StartHeadingChoice headingChoice = new StartHeadingChoice();
-    private Alliance alliance = AllianceChoice.DEFAULT;
+    protected Alliance alliance = AllianceChoice.DEFAULT;
     private boolean poseFromAuto;
     // What the driver asked for with Triangle; field-centric is only used once the heading is known
     private boolean fieldCentricWanted = true;
@@ -88,6 +95,7 @@ public class MainTeleOp extends CommandOpMode {
         telemetry = TelemetryUtil.withPanels(telemetry);
         reset();
         robot = new Robot(hardwareMap);
+        shotTable.load();
         // The tags nudge x and y and pull the heading by small steps (at most 20 deg off), but never set or replace it
         // in one go (user, 2026-12-05): a misread HIVE put its tags on the wrong side and the one-time check turned a
         // right D-pad heading by 180 deg
@@ -154,6 +162,7 @@ public class MainTeleOp extends CommandOpMode {
 
         // Operator: shoot fires the catapult; the wall safety decides, the bypass overrides it
         operator.getGamepadButton(SHOOT_BUTTON).whenPressed(this::shoot);
+        addExtraBindings(driver, operator);
 
         // Driver: while held, drive to the shoot spot of our half and aim. Letting go cancels it at once
         goShoot = new SequentialCommandGroup(
@@ -292,6 +301,8 @@ public class MainTeleOp extends CommandOpMode {
             telemetry.addLine("RED HIVE TAGS SWAPPED (practice mat only; gamepad 2 D-pad left to undo)");
         }
         telemetry.addData("Flower intake", robot.flower.status());
+        telemetry.addData("Shot", shotLine());
+        addExtraTelemetry();
         telemetry.addData("Log", log.getStatus());
         telemetry.update();
         writeLogRow("run");
@@ -311,13 +322,15 @@ public class MainTeleOp extends CommandOpMode {
     private void shoot() {
         if (isBypassHeld()) {
             // The bypass skips the wall safety: it just fires
-            robot.shooting.shoot();
-            showShot("SHOT (bypass)");
-            shotResult = "SHOT (bypass)";
+            double release = releaseForShot();
+            robot.shooting.shoot(release);
+            showShot(String.format("SHOT (bypass), release %.0f deg", release));
+            shotResult = String.format("SHOT (bypass) %.0f deg", release);
         } else if (robot.shotSafety.isSafe()) {
-            robot.shooting.shoot();
-            showShot("SHOT");
-            shotResult = "SHOT";
+            double release = releaseForShot();
+            robot.shooting.shoot(release);
+            showShot(String.format("SHOT, release %.0f deg", release));
+            shotResult = String.format("SHOT %.0f deg", release);
         } else if (robot.shotSafety.status() == ShotSafety.Status.POSITION_UNKNOWN) {
             gamepad2.rumble(UNKNOWN_RUMBLE_MS);
             shotResult = "refused: position unknown";
@@ -383,6 +396,42 @@ public class MainTeleOp extends CommandOpMode {
                 r2(robot.localizer.getHeadingDisagreementDeg()), r2(robot.localizer.getLastHeadingPullDeg()),
                 robot.localizer.getStatus());
         shotResult = "";
+    }
+
+    /** Distance from the robot to our HIVE's centre, from the trusted position; NaN while it is not trusted. */
+    protected double hiveDistanceIn() {
+        if (!robot.localizer.isPoseTrusted()) return Double.NaN;
+        Pose here = robot.drivetrain.pose();
+        if (here == null || Double.isNaN(here.x()) || Double.isNaN(here.y())) return Double.NaN;
+        return ShotTable.distanceToHive(here.x(), here.y(), alliance);
+    }
+
+    /** The release angle R1 uses: the shot table's for this distance, else Shooting.RELEASE_DEG. */
+    protected double releaseForShot() {
+        if (!USE_SHOT_TABLE || shotTable.isEmpty()) return Shooting.RELEASE_DEG;
+        double fromTable = shotTable.releaseFor(hiveDistanceIn());
+        return Double.isNaN(fromTable) ? Shooting.RELEASE_DEG : fromTable;
+    }
+
+    /** Where R1's release angle comes from right now, for the Driver Hub. */
+    protected String shotLine() {
+        if (!USE_SHOT_TABLE) return String.format("release %.0f deg (shot table off)", Shooting.RELEASE_DEG);
+        if (shotTable.isEmpty()) {
+            return String.format("release %.0f deg (shot table %s)", Shooting.RELEASE_DEG, shotTable.status());
+        }
+        double d = hiveDistanceIn();
+        if (Double.isNaN(d)) {
+            return String.format("release %.0f deg (position not known: shot table not used)", Shooting.RELEASE_DEG);
+        }
+        return String.format("release %.0f deg from the shot table, %.0f in from the HIVE", releaseForShot(), d);
+    }
+
+    /** "Shot Table Tuner" adds its buttons here. */
+    protected void addExtraBindings(GamepadEx driver, GamepadEx operator) {
+    }
+
+    /** "Shot Table Tuner" adds its lines here, before the log line. */
+    protected void addExtraTelemetry() {
     }
 
     private void showShot(String text) {
