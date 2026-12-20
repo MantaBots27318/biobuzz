@@ -81,11 +81,11 @@ We drive with PlayStation controllers, so buttons go by their PlayStation names:
 | 2 (operator) | Press Triangle | Defense: raises the catapult to the door stop and holds it there; press again to bring it back down. R1 does nothing while it is up |
 | 2 (operator) | Press Square | FLOWER intake servo: switch between stowed and the FLOWER position (stowed at INIT) |
 
-R1's catapult release angle comes from the shot table (`/sdcard/FIRST/biobuzz/shottable.csv`) for the robot's
-distance to our HIVE, when the table has rows and the position is known; else `Shooting.RELEASE_DEG`. The "Shot" line
+R1's catapult push power comes from the shot table (`/sdcard/FIRST/biobuzz/shottable.csv`) for the robot's distance
+to our HIVE (scaled to the battery), when the table has rows and the position is known; else `Shooting.POWER`. The "Shot" line
 on the Driver Hub says which. **"Shot Table Tuner"** (group Test) fills the table: it is A. TeleOp with the same
-controls, except R1 always uses `RELEASE_DEG` from Panels, gamepad 2 D-pad right saves "this distance ->
-`RELEASE_DEG`", and gamepad 2 D-pad down deletes the row nearest to this distance.
+controls, except R1 always uses `POWER` from Panels, gamepad 2 D-pad right saves "this distance -> `POWER`" (with the
+battery voltage), and gamepad 2 D-pad down deletes the row nearest to this distance.
 
 ## Rules
 

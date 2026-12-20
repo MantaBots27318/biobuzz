@@ -132,8 +132,8 @@ public class Shooting extends SubsystemBase {
     private double holdDeg = 0;
     private boolean holdIsDefense = false;
     private double returnFromDeg = 0;
-    // The release angle of the shot in progress (RELEASE_DEG, or the shot table's)
-    private double shotReleaseDeg = RELEASE_DEG;
+    // The push power of the shot in progress (POWER, or the shot table's)
+    private double shotPower = POWER;
 
     // Encoder readings, positive = toward the shot: [left 1, left 2, right]
     private final int[] ticks = new int[3];
@@ -176,14 +176,14 @@ public class Shooting extends SubsystemBase {
         periodic();
     }
 
-    /** One shot with RELEASE_DEG. Ignored while already shooting. */
+    /** One shot at POWER. Ignored while already shooting. */
     public void shoot() {
-        start(true, true, RELEASE_DEG);
+        start(true, true, POWER);
     }
 
-    /** One shot with its own release angle (from the shot table, piece 21). 0 = the old time mode. */
-    public void shoot(double releaseDeg) {
-        start(true, true, releaseDeg);
+    /** One shot at its own push power (from the shot table, piece 21), clipped to 0..1. RELEASE_DEG is the same. */
+    public void shoot(double power) {
+        start(true, true, Math.max(0, Math.min(1, power)));
     }
 
     /** Test only (Shooting Bench): glides the arm down and homes it, from held up after a shot, or from off. */
@@ -223,7 +223,7 @@ public class Shooting extends SubsystemBase {
 
     /** Test only (Shooting Bench): one shot with both sides, only the left (both chained motors) or only the right. */
     public void shootSides(boolean left, boolean right) {
-        start(left, right, RELEASE_DEG);
+        start(left, right, POWER);
     }
 
     /** True: after the brake the motors drive the arm back down (match use). False: it stays up (Bench). */
@@ -231,9 +231,9 @@ public class Shooting extends SubsystemBase {
         autoReturn = on;
     }
 
-    private void start(boolean left, boolean right, double releaseSetting) {
+    private void start(boolean left, boolean right, double power) {
         if (phase != Phase.OFF && phase != Phase.REST) return;
-        shotReleaseDeg = releaseSetting;
+        shotPower = power;
         shotLeftOn = left;
         shotRightOn = right;
         releaseMs = -1;
@@ -347,9 +347,9 @@ public class Shooting extends SubsystemBase {
         return releaseDeg;
     }
 
-    /** The release angle setting of the last shot (RELEASE_DEG or the shot table's). */
-    public double shotReleaseDeg() {
-        return shotReleaseDeg;
+    /** The push power of the last shot (POWER or the shot table's). */
+    public double shotPower() {
+        return shotPower;
     }
 
     /** Arm speed when the push ended: what sets the throw. */
@@ -389,21 +389,21 @@ public class Shooting extends SubsystemBase {
 
         if (phase == Phase.PUSH) {
             double ms = shotTimer.milliseconds();
-            boolean byAngle = shotReleaseDeg > 0;
-            boolean done = byAngle ? armDeg >= shotReleaseDeg || ms >= MAX_PUSH_MS : ms >= SHOOT_TIME_MS;
+            boolean byAngle = angleMode();
+            boolean done = byAngle ? armDeg >= RELEASE_DEG || ms >= MAX_PUSH_MS : ms >= SHOOT_TIME_MS;
             if (done) {
                 releaseMs = ms;
                 releaseDeg = armDeg;
                 releaseRpm = armRpm;
-                releaseByAngle = byAngle && armDeg >= shotReleaseDeg;
+                releaseByAngle = byAngle && armDeg >= RELEASE_DEG;
                 if (byAngle) {
                     startBrake();
                 } else {
                     stop();
                 }
             } else {
-                lastPower = POWER;
-                drive(shotLeftOn ? POWER : 0, shotRightOn ? POWER : 0);
+                lastPower = shotPower;
+                drive(shotLeftOn ? shotPower : 0, shotRightOn ? shotPower : 0);
             }
         }
 

@@ -751,12 +751,15 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
 
 ## The shot table (piece 21, decided 2026-12-19, user, on the way to the airport)
 
-- **What:** for each distance to our HIVE's centre, the catapult release angle that scores from there. A. TeleOp's R1
-  uses it when it has rows and the position is trusted (else `RELEASE_DEG`); `MainTeleOp.USE_SHOT_TABLE` turns it off.
+- **What:** for each distance to our HIVE's centre, the catapult push power that scores from there. A. TeleOp's R1
+  uses it when it has rows and the position is trusted (else `POWER`); `MainTeleOp.USE_SHOT_TABLE` turns it off.
 - **Distance from the robot's position** (Pinpoint corrected by the tags); the tuner also shows the tags-only
   distance as a cross-check (user: "we can even double check with the limelight").
-- **One setting per row: the release angle** (user: "the only parameter is the angle at which we stop"). `POWER`
-  stays 1; the battery voltage is saved with each row as a note.
+- **One setting per row: the power** (user, 2026-12-19, replaces "the release angle" chosen earlier the same day):
+  the benne stays level, so the balls leave by themselves once fast enough; the speed is the knob, and braking before
+  they leave would throw them messily. `RELEASE_DEG` stays 148. Each row keeps the battery voltage it was found at, and
+  a shot asks for the same motor voltage (power x row volts / volts now, at most 1). The Driver Hub says when the
+  battery is too low for a row's full push.
 - **Saved in a file on the robot** (`/sdcard/FIRST/biobuzz/shottable.csv`, previous version kept), filled in by the
   tuners with "Shot Table Tuner" while the user is away.
 - The Autos keep `RELEASE_DEG` for now (fixed shoot spots).

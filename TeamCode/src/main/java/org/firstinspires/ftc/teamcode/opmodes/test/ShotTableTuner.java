@@ -12,9 +12,10 @@ import org.firstinspires.ftc.teamcode.util.ShotTable;
 
 /**
  * Fills in the shot table (piece 21, user 2026-12-19). It is A. TeleOp (same driving, aiming, wall safety and
- * shot), except that R1 always uses Shooting.RELEASE_DEG from Panels, to try values. Once a value scores from where
- * the robot is, gamepad 2 D-pad right saves "this distance -> RELEASE_DEG" in /sdcard/FIRST/biobuzz/shottable.csv;
- * D-pad down deletes the row nearest to this distance. A. TeleOp then uses the table.
+ * shot), except that R1 always uses Shooting.POWER from Panels, to try values (RELEASE_DEG stays the same). Once a
+ * power scores from where the robot is, gamepad 2 D-pad right saves "this distance -> POWER, battery volts" in
+ * /sdcard/FIRST/biobuzz/shottable.csv; D-pad down deletes the row nearest to this distance. A. TeleOp then uses the
+ * table, scaling each row's power to the battery of the moment.
  *
  * The distance is from the trusted position to our HIVE's centre. The "tags only" line is a cross-check from the
  * Limelight's own reading of the position: the two should agree within a few inches.
@@ -31,7 +32,7 @@ public class ShotTableTuner extends MainTeleOp {
 
     @Override
     protected void addExtraBindings(GamepadEx driver, GamepadEx operator) {
-        // Gamepad 2 D-pad right: save this distance with the RELEASE_DEG in Panels
+        // Gamepad 2 D-pad right: save this distance with the POWER in Panels and the battery now
         operator.getGamepadButton(GamepadKeys.Button.DPAD_RIGHT).whenPressed(new InstantCommand(() -> {
             double d = hiveDistanceIn();
             if (Double.isNaN(d)) {
@@ -39,8 +40,10 @@ public class ShotTableTuner extends MainTeleOp {
                 lastAction = "NOT SAVED: position not known (let a tag in view)";
                 return;
             }
-            shotTable.put(d, Shooting.RELEASE_DEG, robot.battery.volts());
-            lastAction = String.format("SAVED %.0f in -> %.0f deg (%s)", d, Shooting.RELEASE_DEG, shotTable.status());
+            double volts = robot.battery.volts();
+            shotTable.put(d, Shooting.POWER, volts);
+            lastAction = String.format("SAVED %.0f in -> power %.2f at %.2f V (%s)", d, Shooting.POWER, volts,
+                    shotTable.status());
         }));
         // Gamepad 2 D-pad down: delete the row nearest to this distance
         operator.getGamepadButton(GamepadKeys.Button.DPAD_DOWN).whenPressed(new InstantCommand(() -> {
@@ -58,16 +61,16 @@ public class ShotTableTuner extends MainTeleOp {
 
     /** The tuner tries the Panels value, never the table's. */
     @Override
-    protected double releaseForShot() {
-        return Shooting.RELEASE_DEG;
+    protected double powerForShot() {
+        return Shooting.POWER;
     }
 
     @Override
     protected String shotLine() {
         double d = hiveDistanceIn();
-        double fromTable = shotTable.releaseFor(d);
-        return String.format("R1 uses RELEASE_DEG %.0f (Panels)%s", Shooting.RELEASE_DEG, Double.isNaN(fromTable)
-                ? "" : String.format("; the table gives %.0f here", fromTable));
+        double fromTable = shotTable.powerFor(d, robot.battery.volts());
+        return String.format("R1 uses POWER %.2f (Panels)%s", Shooting.POWER, Double.isNaN(fromTable)
+                ? "" : String.format("; the table gives %.2f here", fromTable));
     }
 
     @Override
@@ -86,9 +89,9 @@ public class ShotTableTuner extends MainTeleOp {
                 telemetry.addLine("  ...");
                 break;
             }
-            telemetry.addLine(String.format("  %.0f in -> %.0f deg (%.1f V)", r.distanceIn, r.releaseDeg, r.batteryV));
+            telemetry.addLine(String.format("  %.0f in -> power %.2f at %.2f V", r.distanceIn, r.power, r.batteryV));
         }
-        telemetry.addLine("Gamepad 2: R1 shoot   D-pad right SAVE this distance + RELEASE_DEG   D-pad down DELETE nearest");
+        telemetry.addLine("Gamepad 2: R1 shoot   D-pad right SAVE this distance + POWER   D-pad down DELETE nearest");
     }
 
     private String tagCheckLine() {

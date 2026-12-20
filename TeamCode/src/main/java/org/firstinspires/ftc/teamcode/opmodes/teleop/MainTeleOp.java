@@ -55,8 +55,8 @@ public class MainTeleOp extends CommandOpMode {
     // path still starts at full power, which jolted the robot on every press at the spot (user, 2026-11-30)
     public static double GO_SHOOT_SKIP_IN = 2;
     public static double GO_SHOOT_SKIP_DEG = 5;
-    // R1 takes the catapult release angle from the shot table (piece 21) when it has rows and the position is
-    // trusted; false = always Shooting.RELEASE_DEG
+    // R1 takes the catapult push power from the shot table (piece 21) when it has rows and the position is trusted;
+    // false = always Shooting.POWER
     public static boolean USE_SHOT_TABLE = true;
 
     // Protected: "Shot Table Tuner" is this TeleOp with a few more buttons
@@ -322,15 +322,15 @@ public class MainTeleOp extends CommandOpMode {
     private void shoot() {
         if (isBypassHeld()) {
             // The bypass skips the wall safety: it just fires
-            double release = releaseForShot();
-            robot.shooting.shoot(release);
-            showShot(String.format("SHOT (bypass), release %.0f deg", release));
-            shotResult = String.format("SHOT (bypass) %.0f deg", release);
+            double power = powerForShot();
+            robot.shooting.shoot(power);
+            showShot(String.format("SHOT (bypass), power %.2f", power));
+            shotResult = String.format("SHOT (bypass) power %.2f", power);
         } else if (robot.shotSafety.isSafe()) {
-            double release = releaseForShot();
-            robot.shooting.shoot(release);
-            showShot(String.format("SHOT, release %.0f deg", release));
-            shotResult = String.format("SHOT %.0f deg", release);
+            double power = powerForShot();
+            robot.shooting.shoot(power);
+            showShot(String.format("SHOT, power %.2f", power));
+            shotResult = String.format("SHOT power %.2f", power);
         } else if (robot.shotSafety.status() == ShotSafety.Status.POSITION_UNKNOWN) {
             gamepad2.rumble(UNKNOWN_RUMBLE_MS);
             shotResult = "refused: position unknown";
@@ -406,24 +406,25 @@ public class MainTeleOp extends CommandOpMode {
         return ShotTable.distanceToHive(here.x(), here.y(), alliance);
     }
 
-    /** The release angle R1 uses: the shot table's for this distance, else Shooting.RELEASE_DEG. */
-    protected double releaseForShot() {
-        if (!USE_SHOT_TABLE || shotTable.isEmpty()) return Shooting.RELEASE_DEG;
-        double fromTable = shotTable.releaseFor(hiveDistanceIn());
-        return Double.isNaN(fromTable) ? Shooting.RELEASE_DEG : fromTable;
+    /** The push power R1 uses: the shot table's for this distance and battery, else Shooting.POWER. */
+    protected double powerForShot() {
+        if (!USE_SHOT_TABLE || shotTable.isEmpty()) return Shooting.POWER;
+        double fromTable = shotTable.powerFor(hiveDistanceIn(), robot.battery.volts());
+        return Double.isNaN(fromTable) ? Shooting.POWER : fromTable;
     }
 
-    /** Where R1's release angle comes from right now, for the Driver Hub. */
+    /** Where R1's power comes from right now, for the Driver Hub. */
     protected String shotLine() {
-        if (!USE_SHOT_TABLE) return String.format("release %.0f deg (shot table off)", Shooting.RELEASE_DEG);
+        if (!USE_SHOT_TABLE) return String.format("power %.2f (shot table off)", Shooting.POWER);
         if (shotTable.isEmpty()) {
-            return String.format("release %.0f deg (shot table %s)", Shooting.RELEASE_DEG, shotTable.status());
+            return String.format("power %.2f (shot table %s)", Shooting.POWER, shotTable.status());
         }
         double d = hiveDistanceIn();
         if (Double.isNaN(d)) {
-            return String.format("release %.0f deg (position not known: shot table not used)", Shooting.RELEASE_DEG);
+            return String.format("power %.2f (position not known: shot table not used)", Shooting.POWER);
         }
-        return String.format("release %.0f deg from the shot table, %.0f in from the HIVE", releaseForShot(), d);
+        return String.format("power %.2f from the shot table, %.0f in from the HIVE%s", powerForShot(), d,
+                shotTable.batteryTooLow(d, robot.battery.volts()) ? " (BATTERY TOO LOW for this distance)" : "");
     }
 
     /** "Shot Table Tuner" adds its buttons here. */
