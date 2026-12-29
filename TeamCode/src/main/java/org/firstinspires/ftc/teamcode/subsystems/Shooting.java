@@ -54,10 +54,11 @@ import org.firstinspires.ftc.teamcode.robot.HardwareNames;
  */
 @Configurable
 public class Shooting extends SubsystemBase {
-    // Direction of each motor, so that positive power moves the catapult towards the shot (checked 2026-12-19)
+    // Direction of each motor, so that positive power moves the catapult towards the shot (checked 2026-12-19; right
+    // turned the other way after the rewiring, re-checked 2026-12-29 with "Catapult Motor Directions")
     public static boolean LEFT_REVERSED = true;
     public static boolean LEFT_2_REVERSED = true;
-    public static boolean RIGHT_REVERSED = false;
+    public static boolean RIGHT_REVERSED = true;
 
     // Test values (2026-12-19, no benne): raise POWER step by step in the Bench; set the final values before merging
     public static double POWER = 1;
@@ -540,8 +541,10 @@ public class Shooting extends SubsystemBase {
 
     /** Positive = towards the shot, for every motor. */
     private void drive(double left, double right) {
-        leftMotor.set(LEFT_REVERSED ? -left : left);
-        leftMotor2.set(LEFT_2_REVERSED ? -left : left);
+        // leftMotor.set(LEFT_REVERSED ? -left : left);
+        leftMotor.set(0);
+        // leftMotor2.set(LEFT_2_REVERSED ? -left : left);
+        leftMotor2.set(0);
         rightMotor.set(RIGHT_REVERSED ? -right : right);
     }
 }
