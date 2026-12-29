@@ -669,6 +669,10 @@ The Pinpoint drifts slowly and can jump after a bump (wheel slip). Tags don't dr
   on Control Hub port 3). **No more arming:** R1 (gamepad 2) runs all three at `POWER` for `SHOOT_TIME_MS`, then
   the motors turn off. Cross no longer arms; D-pad down (arm) and Triangle (disarm) are gone. This replaces the
   arming cycle of pieces 14 and 15 below.
+- **Rewired (user, recorded 2026-12-28):** `shooterLeft2` is now on **Expansion Hub port 3** (with `shooterLeft`)
+  and `intake` moved to **Control Hub port 3** (it was Expansion Hub port 3). Names and code unchanged; the
+  configuration file and the README Wiring table follow. Needs a full install; check the motor directions
+  ("Catapult Motor Directions") and the intake direction after it.
 - **How it comes back down (user, 2026-12-19):** with no springs, **gravity, or a little help from the motors**,
   brings it back down. Not by hand (the branch's docs said "by hand": wrong). Today the code only has gravity:
   after the shot the motors are off; nothing pushes it down. Whether to add a small push down is an open question.
