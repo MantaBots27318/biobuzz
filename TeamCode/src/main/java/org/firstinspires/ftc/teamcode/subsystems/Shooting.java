@@ -541,8 +541,9 @@ public class Shooting extends SubsystemBase {
 
     /** Positive = towards the shot, for every motor. */
     private void drive(double left, double right) {
-        leftMotor.set(LEFT_REVERSED ? -left : left);
+
         leftMotor2.set(LEFT_2_REVERSED ? -left : left);
         rightMotor.set(RIGHT_REVERSED ? -right : right);
+        leftMotor.set(LEFT_REVERSED ? -left : left);
     }
 }
